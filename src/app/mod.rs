@@ -181,6 +181,8 @@ pub struct Opts {
     pub dir: Option<PathBuf>,
     pub cua: bool,
     pub no_dashboard: bool,
+    /// Start with an empty untitled file instead of the start screen.
+    pub new: bool,
     pub tree: bool,
     pub line: Option<usize>,
     pub config: Option<PathBuf>,
@@ -201,6 +203,8 @@ pub struct App {
     pub home: Home,
     /// The start screen was asked for while files are open.
     pub show_home: bool,
+    /// The saved sidebar setting, when this run overrides it.
+    pub sidebar_was: Option<bool>,
     pub tree: Tree,
     pub side: Side,
     pub side_sel: usize,
@@ -287,6 +291,7 @@ impl App {
             focus: if (opts.dir.is_some() || opts.tree) && files.is_empty() { Focus::Tree } else { Focus::Editor },
             home,
             show_home: false,
+            sidebar_was: None,
             tree: Tree::new(root, state.show_hidden, cfg.files.never_show.clone()),
             side: Side::Files,
             side_sel: 0,
@@ -341,7 +346,12 @@ impl App {
             }
         }
         if (opts.dir.is_some() || opts.tree) && !app.state.sidebar_open {
+            // Shown for this run only; the remembered choice stays closed.
+            app.sidebar_was = Some(false);
             app.state.sidebar_open = true;
+        }
+        if opts.new && files.is_empty() {
+            app.new_file();
         }
         if opts.cua {
             app.ed.cua = true;

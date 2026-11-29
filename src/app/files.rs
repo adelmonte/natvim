@@ -280,6 +280,9 @@ impl App {
             }
         }
         self.state.sidebar_width = self.state.sidebar_width.clamp(16, 80);
+        if let Some(was) = self.sidebar_was {
+            self.state.sidebar_open = was;
+        }
         self.state.save();
     }
 

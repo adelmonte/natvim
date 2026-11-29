@@ -134,6 +134,16 @@ fn closing_a_modified_file_asks_first() {
 }
 
 #[test]
+fn new_flag_starts_in_an_empty_file() {
+    let mut a = App::new(Config::builtin(), PathBuf::from("/nonexistent"), Vec::new(), State::ephemeral(), Opts { new: true, cua: true, ..Opts::default() });
+    assert_eq!(a.bufs.len(), 1);
+    assert!(!a.on_dashboard());
+    assert_eq!(a.buf().unwrap().name(), "[New I]");
+    a.feed("hi");
+    assert_eq!(text(&a).trim_end(), "hi");
+}
+
+#[test]
 fn home_screen_over_open_files() {
     let d = Dir::new(&[("a.txt", "one\n")]);
     let mut a = app(&d, &["a.txt"], false);

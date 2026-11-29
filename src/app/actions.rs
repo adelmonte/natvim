@@ -314,6 +314,7 @@ impl App {
                 }
             }
             Action::ToggleSidebar => {
+                self.sidebar_was = None;
                 self.state.sidebar_open = !self.state.sidebar_open;
                 if !self.state.sidebar_open && self.focus != Focus::Editor && !self.bufs.is_empty() {
                     self.focus = Focus::Editor;

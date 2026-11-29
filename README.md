@@ -32,13 +32,14 @@ Optional at runtime: `git`, `rg` (text search), `wl-copy`/`wl-paste` (system cli
 ## Usage
 
 ```
-natvim [--cua] [--tree] [--no-dashboard] [-c|--config PATH] [+LINE] [file ...] [folder]
+natvim [--cua] [--new] [--tree] [--no-dashboard] [-c|--config PATH] [+LINE] [file ...] [folder]
 ```
 
 | Option | |
 |---|---|
 | `--cua` | Start in CUA mode |
 | `--tree` | Start with the file tree focused |
+| `--new` | Start with an empty new file |
 | `--no-dashboard` | Skip the start screen when no file is given |
 | `-c`, `--config PATH` | Use a config file other than `~/.config/natvim/config.toml` |
 | `--print-default-config` | Print the default config and exit |

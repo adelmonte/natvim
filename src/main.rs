@@ -32,6 +32,7 @@ natvim [options] [+LINE] [file ...] [folder]
 
   --cua                   start in CUA mode (plain editing keys)
   --tree                  start with the file tree focused
+  --new                   start with an empty new file
   --no-dashboard          skip the start screen when no file is given
   -c, --config <file>     use this configuration file
   --print-default-config  print the built-in configuration and exit
@@ -50,6 +51,7 @@ fn parse_args() -> Result<Opts, String> {
             "--" => only_files = true,
             "--cua" => o.cua = true,
             "--tree" => o.tree = true,
+            "--new" => o.new = true,
             "--no-dashboard" => o.no_dashboard = true,
             "-c" | "--config" => o.config = Some(PathBuf::from(args.next().ok_or("--config needs a file")?)),
             "--print-default-config" => {
