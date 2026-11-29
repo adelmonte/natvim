@@ -186,7 +186,7 @@ impl HlCache {
             {
                 let mut at = 0usize;
                 let mut col = 0u32;
-                let mut push = |from: usize, to: usize, col: &mut u32, kind: Kind, out: &mut Vec<Span>| {
+                let push = |from: usize, to: usize, col: &mut u32, kind: Kind, out: &mut Vec<Span>| {
                     let n = text[from..to].chars().count() as u32;
                     if n > 0 && kind != Kind::Text {
                         match out.last_mut() {

@@ -65,6 +65,9 @@ pub struct Buffer {
     pub readonly: bool,
     pub mtime: Option<SystemTime>,
     pub hl: HlCache,
+    /// Foldable line ranges (first, last), refreshed by `fold::refresh`.
+    pub folds: Vec<(usize, usize)>,
+    pub folds_version: u64,
     pub closed_folds: BTreeSet<usize>,
     pub signs: HashMap<usize, Sign>,
     pub spell: Option<bool>,
@@ -96,6 +99,8 @@ impl Buffer {
             readonly: false,
             mtime: None,
             hl: HlCache::default(),
+            folds: Vec::new(),
+            folds_version: u64::MAX,
             closed_folds: BTreeSet::new(),
             signs: HashMap::new(),
             spell: None,
@@ -299,8 +304,49 @@ impl Buffer {
         Pos::new(self.last_line(), self.line_len(self.last_line()))
     }
 
+    pub fn line_start(&self, line: usize) -> usize {
+        self.rope.line_to_char(line.min(self.last_line()))
+    }
+
+    /// Column of the first non-blank character of a line.
+    pub fn first_nonblank(&self, line: usize) -> usize {
+        let s = self.line(line);
+        let n = s.chars().take_while(|c| *c == ' ' || *c == '\t').count();
+        if n == s.chars().count() { 0 } else { n }
+    }
+
+    /// One step of indentation.
+    pub fn indent_unit(&self) -> String {
+        if self.expand_tab { " ".repeat(self.tab_width) } else { "\t".to_string() }
+    }
+
     pub fn text(&self, a: usize, b: usize) -> String {
         self.rope.slice(a.min(self.rope.len_chars())..b.min(self.rope.len_chars())).chunks().collect()
+    }
+
+    // ---------------------------------------------------------------- folds
+
+    /// The closed fold hiding `line`, if any, as (first, last).
+    pub fn fold_at(&self, line: usize) -> Option<(usize, usize)> {
+        if self.closed_folds.is_empty() {
+            return None;
+        }
+        self.folds.iter().copied().find(|(s, e)| *s <= line && line <= *e && self.closed_folds.contains(s))
+    }
+
+    /// First line of the fold covering `line`, or `line` itself.
+    pub fn snap(&self, line: usize) -> usize {
+        self.fold_at(line).map(|(s, _)| s).unwrap_or(line)
+    }
+
+    pub fn next_visible(&self, line: usize) -> Option<usize> {
+        let next = self.fold_at(line).map(|(_, e)| e).unwrap_or(line) + 1;
+        (next < self.line_count()).then_some(next)
+    }
+
+    pub fn prev_visible(&self, line: usize) -> Option<usize> {
+        let line = self.snap(line);
+        (line > 0).then(|| self.snap(line - 1))
     }
 
     // ---------------------------------------------------------------- edits
@@ -325,6 +371,11 @@ impl Buffer {
             return;
         }
         let at = at.min(self.rope.len_chars());
+        let nl = text.matches('\n').count();
+        if nl > 0 && !self.closed_folds.is_empty() {
+            let line = self.rope.char_to_line(at);
+            self.closed_folds = self.closed_folds.iter().map(|l| if *l > line { l + nl } else { *l }).collect();
+        }
         self.rope.insert(at, text);
         self.record(Edit { at, removed: String::new(), inserted: text.to_string() });
         self.touched(at);
@@ -336,6 +387,11 @@ impl Buffer {
             return String::new();
         }
         let removed = self.text(a, b);
+        let nl = removed.matches('\n').count();
+        if nl > 0 && !self.closed_folds.is_empty() {
+            let line = self.rope.char_to_line(a);
+            self.closed_folds = self.closed_folds.iter().filter(|l| **l <= line || **l > line + nl).map(|l| if *l > line { l - nl } else { *l }).collect();
+        }
         self.rope.remove(a..b);
         self.record(Edit { at: a, removed: removed.clone(), inserted: String::new() });
         self.touched(a);
@@ -435,7 +491,7 @@ impl Buffer {
         let Some(path) = &self.path else { return };
         let Ok(data) = std::fs::read(Self::undo_file(dir, path)) else { return };
         let mut at = 0usize;
-        let mut num = |at: &mut usize| -> Option<u64> {
+        let num = |at: &mut usize| -> Option<u64> {
             let b = data.get(*at..*at + 8)?;
             *at += 8;
             Some(u64::from_le_bytes(b.try_into().ok()?))
