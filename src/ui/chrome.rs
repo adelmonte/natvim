@@ -51,13 +51,13 @@ fn put(buf: &mut Cells, x: u16, y: u16, end: u16, s: &str, style: Style) -> u16 
 fn icon_color(theme: &Theme, name: &str) -> Color {
     let ext = name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).unwrap_or_default();
     match ext.as_str() {
+        // Yellow is kept for folders.
         "rs" | "html" | "htm" | "svg" | "xml" => theme.orange,
-        "py" | "js" | "mjs" | "jsx" | "json" | "jsonc" | "lock" => theme.yellow,
-        "lua" | "c" | "h" | "cpp" | "hpp" | "cc" | "css" | "scss" | "ts" | "tsx" => theme.blue,
-        "go" | "md" | "markdown" => theme.sky,
+        "lua" | "c" | "h" | "cpp" | "hpp" | "cc" | "css" | "scss" | "ts" | "tsx" | "py" => theme.blue,
+        "go" | "md" | "markdown" | "txt" | "js" | "mjs" | "jsx" => theme.sky,
         "sh" | "bash" | "fish" | "zsh" => theme.green,
-        "png" | "jpg" | "jpeg" | "gif" | "webp" => theme.purple,
-        "toml" | "yaml" | "yml" | "ini" | "conf" | "cfg" | "kdl" => theme.navy,
+        "png" | "jpg" | "jpeg" | "gif" | "webp" | "pdf" => theme.purple,
+        "toml" | "yaml" | "yml" | "ini" | "conf" | "cfg" | "kdl" | "json" | "jsonc" | "lock" | "log" => theme.navy,
         _ if name.starts_with(".git") => theme.red,
         _ => theme.text,
     }
@@ -171,6 +171,9 @@ fn tree_rows(app: &mut App, buf: &mut Cells, tr: Rect) {
         let bg = if i == app.tree.sel { theme.surface2 } else { theme.bg };
         buf.set_style(Rect { x: tr.x, y: sy, width: w, height: 1 }, Style::new().bg(bg));
         let end = tr.right();
+        if i == app.tree.sel {
+            buf.set_string(tr.x, sy, "▎", Style::new().fg(if app.focus == Focus::Tree { theme.sky } else { theme.navy }).bg(bg));
+        }
         let mut x = tr.x + 1;
         // Guide lines: one two-cell step per level, as neo-tree draws them.
         for level in 0..=row.depth {
@@ -199,6 +202,8 @@ fn tree_rows(app: &mut App, buf: &mut Cells, tr: Rect) {
         }
         if cut {
             name = name.fg(theme.dim);
+        } else if status.is_none() && row.name.starts_with('.') {
+            name = name.fg(theme.navy);
         }
         let unsaved = !row.is_dir && app.bufs.iter().any(|b| b.path.as_ref() == Some(&row.path) && b.modified());
         let tail = if unsaved { 5 } else { 0 } + if status.is_some() && !row.is_dir { 3 } else { 0 };
@@ -231,6 +236,9 @@ fn list_rows(app: &mut App, buf: &mut Cells, tr: Rect) {
         let sy = tr.y + y as u16;
         let bg = if i == app.side_sel { theme.surface2 } else { theme.bg };
         buf.set_style(Rect { x: tr.x, y: sy, width: tr.width, height: 1 }, Style::new().bg(bg));
+        if i == app.side_sel {
+            buf.set_string(tr.x, sy, "▎", Style::new().fg(if app.focus == Focus::Tree { theme.sky } else { theme.navy }).bg(bg));
+        }
         let end = tr.right();
         let mut x = tr.x + 2;
         let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| label.clone());

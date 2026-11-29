@@ -1,6 +1,6 @@
 # Maintainer: adelmonte
 pkgname=natvim
-pkgver=0.1.1
+pkgver=0.1.2
 pkgrel=1
 pkgdesc='A small modal text editor with a file tree, outline and labelled commands'
 arch=('x86_64')
