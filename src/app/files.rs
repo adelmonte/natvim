@@ -70,6 +70,7 @@ impl App {
     }
 
     pub fn new_file(&mut self) {
+        self.show_home = false;
         // Reuse a buffer that is already blank and untitled.
         if let Some(b) = self.buf()
             && b.path.is_none()
@@ -97,6 +98,7 @@ impl App {
             self.ed.rest(old);
         }
         self.cur = idx;
+        self.show_home = false;
         self.focus = Focus::Editor;
         if let Some(p) = self.bufs[idx].path.clone() {
             self.tree.reveal(&p);

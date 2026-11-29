@@ -199,6 +199,8 @@ pub struct App {
     pub syn: Option<Arc<Syntaxes>>,
     pub focus: Focus,
     pub home: Home,
+    /// The start screen was asked for while files are open.
+    pub show_home: bool,
     pub tree: Tree,
     pub side: Side,
     pub side_sel: usize,
@@ -284,6 +286,7 @@ impl App {
             syn: None,
             focus: if (opts.dir.is_some() || opts.tree) && files.is_empty() { Focus::Tree } else { Focus::Editor },
             home,
+            show_home: false,
             tree: Tree::new(root, state.show_hidden, cfg.files.never_show.clone()),
             side: Side::Files,
             side_sel: 0,
@@ -369,7 +372,7 @@ impl App {
     }
 
     pub fn sidebar_visible(&self) -> bool {
-        self.state.sidebar_open && self.lay.size.width >= 60 && !(self.bufs.is_empty() && self.home == Home::Dashboard)
+        self.state.sidebar_open && self.lay.size.width >= 60 && !self.on_dashboard()
     }
 
     pub fn wrap(&self) -> bool {

@@ -59,6 +59,7 @@ pub enum Action {
     SearchNext,
     SearchPrev,
     Help,
+    Home,
     Config,
     TreeOpen,
     TreeNewFile,
@@ -100,6 +101,7 @@ impl Action {
             "move_line_up" => Action::MoveLineUp,
             "move_line_down" => Action::MoveLineDown,
             "help" => Action::Help,
+            "home" => Action::Home,
             _ => return None,
         })
     }

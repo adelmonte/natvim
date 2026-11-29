@@ -87,7 +87,7 @@ Not there, on purpose: macros, marks, named registers, splits, block selection.
 | `:d`, `:sort` | Delete or sort lines, with a range |
 | `:set wrap`, `nowrap`, `spell`, `number`, `ts=4`, `ft=rust` … | Options |
 | `:find`, `:grep`, `:buffers`, `:recent` | Pickers |
-| `:tree`, `:cd <dir>`, `:fold`, `:unfold`, `:cua`, `:config`, `:help` | The rest |
+| `:home`, `:tree`, `:cd <dir>`, `:fold`, `:unfold`, `:cua`, `:config`, `:help` | The rest |
 
 ## Configuration
 

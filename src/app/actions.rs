@@ -176,6 +176,7 @@ impl App {
             item("\u{f04c6} Toggle Spell Check (,S)", "", Action::ToggleSpell),
             sep(),
             item("\u{f02d6} Key Reference (F1)", "", Action::Help),
+            item("\u{f02dc} Dashboard", "", Action::Home),
         ]);
         self.overlay = Some(Overlay::Menu(Menu { x, y, items, sel: 0 }));
     }
@@ -462,6 +463,10 @@ impl App {
             Action::SearchNext => self.search_step(true),
             Action::SearchPrev => self.search_step(false),
             Action::Help => self.overlay = Some(Overlay::Help(0)),
+            Action::Home => {
+                self.show_home = true;
+                self.focus = Focus::Editor;
+            }
             Action::Config => {
                 let p = self.config_path.clone();
                 self.open_path(&p);
@@ -835,6 +840,7 @@ impl App {
             "cua" => self.run(Action::ToggleCua),
             "config" => self.run(Action::Config),
             "help" => self.run(Action::Help),
+            "home" => self.run(Action::Home),
             other => self.error(format!("Not a command: {other}")),
         }
     }

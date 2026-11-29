@@ -46,6 +46,7 @@ impl App {
             return self.run(a);
         }
         match self.focus {
+            _ if self.show_home => self.home_key(k),
             Focus::Editor if self.bufs.is_empty() => self.home_key(k),
             Focus::Editor => self.editor_key(k),
             Focus::Tree => self.tree_key(k),
@@ -83,6 +84,10 @@ impl App {
     }
 
     fn home_key(&mut self, k: KeyCombo) {
+        if k.code == KeyCode::Esc {
+            self.show_home = false;
+            return;
+        }
         let Some(c) = k.text() else { return };
         if c == ':' {
             self.open_cmdline(':', "");
@@ -541,6 +546,9 @@ impl App {
     }
 
     pub fn on_mouse(&mut self, m: MouseEvent) {
+        if !matches!(m.kind, MouseEventKind::Moved) && self.overlay.is_none() && self.show_home && !matches!(self.lay.hits.hit(m.column, m.row), Some((_, Hit::DashButton(_)))) && matches!(m.kind, MouseEventKind::Down(_)) {
+            self.show_home = false;
+        }
         let (x, y) = (m.column, m.row);
         let hit = self.lay.hits.hit(x, y).map(|h| h.1);
         if let MouseEventKind::Down(_) = m.kind {
@@ -718,6 +726,6 @@ impl App {
 
     /// Whether the dashboard fills the window.
     pub fn on_dashboard(&self) -> bool {
-        self.bufs.is_empty() && self.home == Home::Dashboard
+        self.show_home || (self.bufs.is_empty() && self.home == Home::Dashboard)
     }
 }

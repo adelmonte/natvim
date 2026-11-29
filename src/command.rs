@@ -48,6 +48,7 @@ pub const COMMANDS: &[Cmd] = &[
     cmd("unfold", &["unfoldall"], "", "Open every fold"),
     cmd("cua", &[], "", "Switch between CUA keys (Ctrl+C/V, Shift+arrows) and vim keys"),
     cmd("config", &[], "", "Open the configuration file"),
+    cmd("home", &["dashboard", "Alpha"], "", "Show the start screen (Esc returns to the file)"),
     cmd("help", &["h", "keys"], "", "Show the key reference"),
 ];
 

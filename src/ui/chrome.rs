@@ -119,8 +119,11 @@ pub fn tabs(app: &mut App, f: &mut Frame, area: Rect, offset: u16) {
         }
         let cur = i == app.cur;
         let modified = app.bufs[i].modified();
-        let bg = if cur { theme.bg } else { theme.surface };
-        let style = Style::new().fg(if modified { theme.yellow } else { theme.text }).bg(bg);
+        let bg = if cur { theme.surface2 } else { theme.surface };
+        let mut style = Style::new().fg(if modified { theme.yellow } else if cur { theme.bright } else { theme.text }).bg(bg);
+        if cur {
+            style = style.add_modifier(Modifier::BOLD);
+        }
         let edge = Style::new().fg(bg).bg(theme.surface);
         let x0 = x;
         x = put(buf, x, area.y, end, "\u{e0ba}", edge);

@@ -134,6 +134,19 @@ fn closing_a_modified_file_asks_first() {
 }
 
 #[test]
+fn home_screen_over_open_files() {
+    let d = Dir::new(&[("a.txt", "one\n")]);
+    let mut a = app(&d, &["a.txt"], false);
+    a.feed(":home<Enter>");
+    assert!(screen(&mut a, 80, 30).contains("New File"));
+    a.feed("<Esc>x");
+    assert_eq!(text(&a), "ne\n");
+    a.feed(":home<Enter>n");
+    assert_eq!(a.bufs.len(), 2);
+    assert!(!a.on_dashboard());
+}
+
+#[test]
 fn command_completion_matches_descriptions() {
     let d = Dir::new(&[("a.txt", "one\n")]);
     let mut a = app(&d, &["a.txt"], false);
