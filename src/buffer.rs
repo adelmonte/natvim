@@ -44,6 +44,8 @@ pub enum Sign {
 }
 
 pub struct Buffer {
+    /// Stable identity while the buffer is open.
+    pub id: u64,
     pub rope: Rope,
     pub path: Option<PathBuf>,
     /// Number shown for a buffer with no file: [New 1], [New 2], ...
@@ -70,6 +72,8 @@ pub struct Buffer {
     pub folds_version: u64,
     pub closed_folds: BTreeSet<usize>,
     pub signs: HashMap<usize, Sign>,
+    /// Text version the signs were computed for.
+    pub signs_version: u64,
     pub spell: Option<bool>,
     undo: Vec<Group>,
     redo: Vec<Group>,
@@ -81,6 +85,7 @@ pub struct Buffer {
 impl Buffer {
     pub fn empty(untitled: usize, tab_width: usize, expand_tab: bool) -> Self {
         Self {
+            id: 0,
             rope: Rope::new(),
             path: None,
             untitled,
@@ -103,6 +108,7 @@ impl Buffer {
             folds_version: u64::MAX,
             closed_folds: BTreeSet::new(),
             signs: HashMap::new(),
+            signs_version: u64::MAX,
             spell: None,
             undo: Vec::new(),
             redo: Vec::new(),

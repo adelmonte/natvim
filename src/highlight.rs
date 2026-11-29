@@ -117,6 +117,17 @@ impl Syntaxes {
         (if ft == "text" { None } else { idx }, ft)
     }
 
+    /// Grammar for a name or extension typed by the user (`:set ft=rust`).
+    pub fn by_token(&self, token: &str) -> Option<(Option<usize>, String)> {
+        if matches!(token, "text" | "txt" | "none") {
+            return Some((None, "text".into()));
+        }
+        let syn = self.set.find_syntax_by_token(token)?;
+        let idx = self.set.syntaxes().iter().position(|s| std::ptr::eq(s, syn));
+        let ft = self.detect(Some(Path::new(&format!("x.{token}"))), "").1;
+        Some((idx, if ft == "text" { syn.name.to_lowercase().replace(' ', "") } else { ft }))
+    }
+
     fn kind_of(&self, memo: &mut HashMap<Scope, Option<Kind>>, stack: &ScopeStack) -> Kind {
         let mut cur = Kind::Text;
         for sc in stack.as_slice() {

@@ -20,6 +20,8 @@ pub struct Tree {
     pub rows: Vec<Row>,
     pub sel: usize,
     pub scroll: usize,
+    /// Selection the view last scrolled to; a change means "bring it into view".
+    pub seen_sel: usize,
     pub show_hidden: bool,
     pub never_show: Vec<String>,
     /// A file waiting to be pasted, and whether it is being moved.
@@ -95,6 +97,25 @@ impl Tree {
             return;
         }
         self.sel = (self.sel as isize + delta).clamp(0, self.rows.len() as isize - 1) as usize;
+    }
+
+    /// Scroll the view without moving the selection.
+    pub fn scroll_by(&mut self, delta: isize, height: usize) {
+        let max = self.rows.len().saturating_sub(height);
+        self.scroll = (self.scroll as isize + delta).clamp(0, max as isize) as usize;
+    }
+
+    /// Scroll so the selection is on screen, if it moved since the last frame.
+    pub fn follow(&mut self, height: usize) {
+        if self.seen_sel != self.sel || self.scroll + height > self.rows.len().max(height) {
+            if self.sel < self.scroll {
+                self.scroll = self.sel;
+            } else if height > 0 && self.sel >= self.scroll + height {
+                self.scroll = self.sel + 1 - height;
+            }
+            self.seen_sel = self.sel;
+        }
+        self.scroll = self.scroll.min(self.rows.len().saturating_sub(height));
     }
 
     pub fn toggle(&mut self, path: &Path) {
