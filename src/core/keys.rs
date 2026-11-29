@@ -25,10 +25,6 @@ impl KeyCombo {
         Self::plain(KeyCode::Char(c))
     }
 
-    pub const fn ctrl(c: char) -> Self {
-        Self::new(KeyCode::Char(c), KeyModifiers::CONTROL)
-    }
-
     /// The character this key types, if it is a plain printable key.
     pub fn text(&self) -> Option<char> {
         match self.code {

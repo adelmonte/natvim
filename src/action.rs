@@ -1,6 +1,5 @@
 //! Everything the user can ask for by key, menu, command or click.
 
-use std::path::PathBuf;
 
 use crate::core::keys::KeyCombo;
 
@@ -73,8 +72,6 @@ pub enum Action {
     TreeRefresh,
     TreeRoot,
     TreeUp,
-    OpenPath(PathBuf),
-    Ex(String),
 }
 
 impl Action {

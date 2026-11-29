@@ -468,10 +468,6 @@ impl App {
                 let p = self.config_path.clone();
                 self.open_path(&p);
             }
-            Action::OpenPath(p) => {
-                self.open_path(&p);
-            }
-            Action::Ex(s) => self.exec(&s),
             Action::TreeOpen => {
                 let Some(row) = self.tree.selected().cloned() else { return };
                 if row.is_dir {

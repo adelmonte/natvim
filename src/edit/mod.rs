@@ -37,7 +37,6 @@ pub enum Outcome {
     Leader,
     /// Run an Ex command directly (ZZ).
     Ex(String),
-    Message(String),
     /// The key means nothing here.
     Unhandled,
 }

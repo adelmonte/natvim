@@ -13,7 +13,7 @@ use crate::edit::{Mode, Outcome};
 use crate::fold;
 use crate::text;
 use crate::ui::editor as view;
-use crate::ui::picker::{PickerOutcome, Source};
+use crate::ui::picker::PickerOutcome;
 
 const COMPLETION_ROWS: usize = 10;
 
@@ -68,7 +68,6 @@ impl App {
             Outcome::Search(forward) => self.open_cmdline(if forward { '/' } else { '?' }, ""),
             Outcome::Leader => self.overlay = Some(Overlay::Hints(Vec::new())),
             Outcome::Ex(s) => self.exec(&s),
-            Outcome::Message(m) => self.info(m),
             Outcome::None | Outcome::Unhandled => {}
         }
     }
@@ -674,13 +673,5 @@ impl App {
     /// Whether the dashboard fills the window.
     pub fn on_dashboard(&self) -> bool {
         self.bufs.is_empty() && self.home == Home::Dashboard
-    }
-
-    /// The source the open picker searches, if one is open.
-    pub fn picking(&self) -> Option<Source> {
-        match &self.overlay {
-            Some(Overlay::Picker(p)) => Some(p.source),
-            _ => None,
-        }
     }
 }

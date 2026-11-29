@@ -247,3 +247,30 @@ fn help_and_leader_menu_render() {
     a.feed("<Esc>");
     assert!(a.overlay.is_none());
 }
+
+#[test]
+fn the_terminal_cursor_tracks_the_text_cursor() {
+    let d = Dir::new(&[("a.txt", "alpha beta\n\tx\n")]);
+    let mut a = app(&d, &["a.txt"], false);
+    a.state.wrap = true;
+    screen(&mut a, 80, 20);
+    let t = a.lay.text;
+    assert_eq!(a.cursor, Some((t.x, t.y)));
+    a.feed("w");
+    screen(&mut a, 80, 20);
+    assert_eq!(a.cursor, Some((t.x + 6, t.y)));
+    a.feed("A");
+    screen(&mut a, 80, 20);
+    assert_eq!(a.cursor, Some((t.x + 10, t.y)));
+    a.feed("<Esc>j$");
+    screen(&mut a, 80, 20);
+    assert_eq!(a.cursor, Some((t.x + 4, t.y + 1)));
+    // A long line wraps; the cursor follows it onto the next row.
+    a.feed(&format!("o{}<Esc>", "word ".repeat(30)));
+    screen(&mut a, 80, 20);
+    let (_, y) = a.cursor.unwrap();
+    assert!(y > t.y + 2, "{:?}", a.cursor);
+    a.feed(":");
+    screen(&mut a, 80, 20);
+    assert_eq!(a.cursor, Some((1, 19)));
+}

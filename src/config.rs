@@ -159,6 +159,7 @@ impl Config {
         kit::load(APP, path, DEFAULT_TOML)
     }
 
+    #[cfg(test)]
     pub fn builtin() -> Config {
         toml::from_str(DEFAULT_TOML).expect("built-in default config must parse")
     }

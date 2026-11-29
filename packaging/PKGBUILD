@@ -1,0 +1,47 @@
+# Maintainer: adelmonte
+pkgname=natvim
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='A small modal text editor with a file tree, outline and labelled commands'
+arch=('x86_64')
+url='https://github.com/adelmonte/natvim'
+license=('GPL-3.0-or-later')
+depends=('gcc-libs' 'glibc')
+makedepends=('cargo')
+optdepends=('git: branch, file status and change marks'
+            'ripgrep: text search across files'
+            'wl-clipboard: system clipboard'
+            'hunspell-en_us: spell checking'
+            'polkit: save files as root'
+            'glib2: move deleted files to the trash'
+            'kitty: desktop launchers')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+options=('!lto')
+
+prepare() {
+  cd "$pkgname-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  cd "$pkgname-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  cargo build --frozen --release
+}
+
+check() {
+  cd "$pkgname-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo test --frozen --release
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  install -Dm755 target/${CARGO_BUILD_TARGET:-.}/release/natvim "$pkgdir/usr/bin/natvim"
+  install -Dm644 packaging/natvim.desktop "$pkgdir/usr/share/applications/natvim.desktop"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

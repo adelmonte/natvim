@@ -118,6 +118,7 @@ impl Buffer {
         }
     }
 
+    #[cfg(test)]
     pub fn from_text(text: &str) -> Self {
         let mut b = Self::empty(1, 4, true);
         b.set_text(text);
@@ -417,11 +418,6 @@ impl Buffer {
             g.after = self.cursor;
             self.undo.push(g);
         }
-    }
-
-    /// Whether an undo step is still collecting edits.
-    pub fn has_open_group(&self) -> bool {
-        self.open.is_some()
     }
 
     pub fn undo(&mut self) -> bool {
