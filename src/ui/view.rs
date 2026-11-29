@@ -33,7 +33,9 @@ pub fn draw(app: &mut App, f: &mut Frame) {
         }
         if side_w > 0 {
             let w = side_w;
-            chrome::sidebar(app, f, Rect { width: w + 1, ..body });
+            // The sidebar starts level with the tab line when there is one.
+            let up = body.y - area.y;
+            chrome::sidebar(app, f, Rect { y: area.y, width: w + 1, height: body.height + up, ..body });
             body.x += w + 1;
             body.width -= w + 1;
         } else {

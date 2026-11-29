@@ -82,8 +82,8 @@ fn git_mark(status: char) -> &'static str {
     }
 }
 
-/// The tab line. `offset` columns on the left sit over the sidebar and carry
-/// its title, so tabs line up with the text they belong to.
+/// The tab line. `offset` columns on the left are left to the sidebar, so
+/// tabs line up with the text they belong to.
 pub fn tabs(app: &mut App, f: &mut Frame, area: Rect, offset: u16) {
     let theme = app.theme;
     let icons = app.cfg.editor.icons;
@@ -91,13 +91,8 @@ pub fn tabs(app: &mut App, f: &mut Frame, area: Rect, offset: u16) {
     let fill = Style::new().fg(theme.text).bg(theme.surface);
     buf.set_style(area, fill);
     if offset > 0 {
-        let title = "File Tree & Outline";
-        let style = Style::new().fg(theme.text).bg(theme.bg).add_modifier(Modifier::BOLD);
-        buf.set_style(Rect { width: offset, ..area }, style);
-        let tw = title.len() as u16;
-        if offset > tw {
-            buf.set_string(area.x + (offset - tw) / 2, area.y, title, style);
-        }
+        // The sidebar draws its own tabs in this stretch.
+        buf.set_style(Rect { width: offset, ..area }, theme.base());
     }
     let start = area.x + offset;
     let end = area.right();

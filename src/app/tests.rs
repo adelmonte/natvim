@@ -177,12 +177,12 @@ fn layout_shows_tabs_tree_outline_and_status() {
     let lines: Vec<&str> = s.lines().collect();
     assert!(lines[0].contains("main.rs"), "{s}");
     assert!(s.contains("notes.md"), "{s}");
-    assert!(s.contains("File Tree & Outline"), "{s}");
+    assert!(lines[0].contains("Files") && lines[0].contains("Buffers") && lines[0].contains("Git") && lines[1].contains("━"), "{s}");
     assert!(s.contains("functions") && s.contains("[1] alpha") && s.contains("[5] beta"), "{s}");
     assert!(lines[23].contains("NORMAL") && lines[23].contains("rust") && lines[23].contains("Ln 1, Col 1"), "{s}");
     a.feed("<C-b>");
     let s = screen(&mut a, 100, 24);
-    assert!(!s.contains("File Tree & Outline") && !s.contains("functions"), "{s}");
+    assert!(!s.contains("Buffers") && !s.contains("functions"), "{s}");
     // Too narrow for a sidebar: the text gets the whole window.
     a.feed("<C-b>");
     let s = screen(&mut a, 50, 12);
