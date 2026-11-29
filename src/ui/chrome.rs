@@ -320,29 +320,43 @@ pub fn sidebar(app: &mut App, f: &mut Frame, area: Rect) {
         return;
     }
 
-    // Source tabs, equal widths.
-    let sources = [(Side::Files, "\u{f0219} Files"), (Side::Buffers, "\u{f021a} Buffers"), (Side::Git, "\u{f02a2} Git")];
-    let each = w / 3;
-    for (i, (src, label)) in sources.iter().enumerate() {
-        let x = side.x + each * i as u16;
-        let tw = if i == 2 { w - each * 2 } else { each };
-        let style = if *src == app.side { Style::new().fg(theme.bg).bg(theme.sky).add_modifier(Modifier::BOLD) } else { Style::new().fg(theme.text).bg(theme.surface) };
+    // Source tabs: each as wide as its label needs, spare room shared out.
+    // Icons get two cells, since terminals draw these glyphs wide.
+    let sources = [(Side::Files, "\u{f0219}", "Files"), (Side::Buffers, "\u{f021a}", "Buffers"), (Side::Git, "\u{f02a2}", "Git")];
+    let icons = app.cfg.editor.icons && w >= 30;
+    let natural: Vec<u16> = sources.iter().map(|s| s.2.len() as u16 + 2 + if icons { 3 } else { 0 }).collect();
+    let spare = w.saturating_sub(natural.iter().sum());
+    let mut x = side.x;
+    for (i, (src, icon, label)) in sources.iter().enumerate() {
+        let tw = if i == 2 { side.right().saturating_sub(x) } else { (natural[i] + spare / 3).min(side.right().saturating_sub(x)) };
+        let on = *src == app.side;
+        let style = if on { Style::new().fg(theme.bg).bg(theme.sky).add_modifier(Modifier::BOLD) } else { Style::new().fg(theme.text).bg(theme.surface) };
         let rect = Rect { x, y: side.y, width: tw, height: 1 };
         buf.set_style(rect, style);
-        let label = if app.cfg.editor.icons { label.to_string() } else { label.split_once(' ').map(|l| l.1.to_string()).unwrap_or_default() };
-        let lw = text::width(&label, 1) as u16;
-        buf.set_stringn(x + tw.saturating_sub(lw) / 2, side.y, &label, tw as usize, style);
+        let lw = label.len() as u16 + if icons { 3 } else { 0 };
+        let mut lx = x + tw.saturating_sub(lw) / 2;
+        if icons {
+            buf.set_stringn(lx, side.y, icon, 1, if on { style } else { style.fg(theme.sky) });
+            lx += 3;
+        }
+        buf.set_stringn(lx, side.y, label, rect.right().saturating_sub(lx) as usize, style);
         app.lay.hits.add(rect, Hit::SideTab(i));
+        x += tw;
     }
 
+    // One empty row under the tabs keeps the list from crowding them.
     let show_outline = !app.bufs.is_empty();
-    let below = side.height - 1;
+    let below = side.height - 2;
     let top_h = if show_outline { ((below as f32 - 1.0) * app.state.sidebar_ratio.clamp(0.2, 0.9)) as u16 } else { below }.max(3);
-    let top = Rect { x: side.x, y: side.y + 1, width: w, height: top_h };
+    let top = Rect { x: side.x, y: side.y + 2, width: w, height: top_h };
     if app.side == Side::Files {
         // The root folder heads the tree.
-        let root = format!("{}{}", if app.cfg.editor.icons { "\u{f07c} " } else { "" }, tilde(&app.tree.root));
-        buf.set_stringn(top.x + 1, top.y, fit(&root, w as usize - 2), w as usize - 1, Style::new().fg(theme.blue).bg(theme.bg).add_modifier(Modifier::BOLD));
+        let mut rx = top.x + 1;
+        if app.cfg.editor.icons {
+            buf.set_string(rx, top.y, "\u{f07c}", Style::new().fg(theme.yellow).bg(theme.bg));
+            rx += 3;
+        }
+        buf.set_string(rx, top.y, fit(&tilde(&app.tree.root), side.right().saturating_sub(rx + 1) as usize), Style::new().fg(theme.blue).bg(theme.bg).add_modifier(Modifier::BOLD));
         let tr = Rect { y: top.y + 1, height: top.height - 1, ..top };
         app.lay.tree = tr;
         if app.tree.rows.is_empty() {
