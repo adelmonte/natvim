@@ -25,13 +25,14 @@ pub fn draw(app: &mut App, f: &mut Frame) {
     if app.on_dashboard() {
         chrome::dashboard(app, f, body);
     } else {
+        let side_w = if app.sidebar_visible() { app.state.sidebar_width.clamp(16, (area.width / 2).max(16)) } else { 0 };
         if !app.bufs.is_empty() {
-            chrome::tabs(app, f, Rect { height: 1, ..body });
+            chrome::tabs(app, f, Rect { height: 1, ..body }, if side_w > 0 { side_w + 1 } else { 0 });
             body.y += 1;
             body.height -= 1;
         }
-        if app.sidebar_visible() {
-            let w = app.state.sidebar_width.clamp(16, (area.width / 2).max(16));
+        if side_w > 0 {
+            let w = side_w;
             chrome::sidebar(app, f, Rect { width: w + 1, ..body });
             body.x += w + 1;
             body.width -= w + 1;

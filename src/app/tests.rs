@@ -154,16 +154,16 @@ fn layout_shows_tabs_tree_outline_and_status() {
     let lines: Vec<&str> = s.lines().collect();
     assert!(lines[0].contains("main.rs"), "{s}");
     assert!(s.contains("notes.md"), "{s}");
-    assert!(s.contains("OUTLINE"), "{s}");
-    assert!(s.contains("fn alpha") && s.contains("fn beta"), "{s}");
+    assert!(s.contains("File Tree & Outline"), "{s}");
+    assert!(s.contains("functions") && s.contains("[1] alpha") && s.contains("[5] beta"), "{s}");
     assert!(lines[23].contains("NORMAL") && lines[23].contains("rust") && lines[23].contains("Ln 1, Col 1"), "{s}");
     a.feed("<C-b>");
     let s = screen(&mut a, 100, 24);
-    assert!(!s.contains("OUTLINE"), "{s}");
+    assert!(!s.contains("File Tree & Outline") && !s.contains("functions"), "{s}");
     // Too narrow for a sidebar: the text gets the whole window.
     a.feed("<C-b>");
     let s = screen(&mut a, 50, 12);
-    assert!(!s.contains("OUTLINE") && s.contains("alpha()"), "{s}");
+    assert!(!s.contains("functions") && s.contains("alpha()"), "{s}");
 }
 
 #[test]
@@ -171,7 +171,11 @@ fn dashboard_then_new_file() {
     let d = Dir::new(&[]);
     let mut a = App::new(Config::builtin(), PathBuf::from("/nonexistent"), Vec::new(), State::ephemeral(), Opts::default());
     let s = screen(&mut a, 80, 24);
-    assert!(s.contains("n a t v i m") && s.contains("New file"), "{s}");
+    assert!(s.contains("█") && !s.contains("Quick Help"), "{s}");
+    let s = screen(&mut a, 80, 12);
+    assert!(s.contains("natvim") && s.contains("New File"), "{s}");
+    let s = screen(&mut a, 80, 44);
+    assert!(s.contains("█") && s.contains("New File") && s.contains("Quick Help"), "{s}");
     a.feed("n");
     assert_eq!(a.bufs.len(), 1);
     a.feed("ihello<Esc>");

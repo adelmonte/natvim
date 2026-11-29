@@ -164,9 +164,67 @@ pub fn compute(lines: &[String], ft: &str) -> Vec<Symbol> {
     out
 }
 
+/// Kind of the rows that head a group of symbols; they have no line.
+pub const GROUP: &str = "group";
+pub const NO_LINE: usize = usize::MAX;
+
+fn plural(kind: &str) -> String {
+    match kind {
+        "fn" | "def" | "function" | "func" => "functions".into(),
+        "impl" => "implementations".into(),
+        "mod" => "modules".into(),
+        "const" => "constants".into(),
+        "class" => "classes".into(),
+        "cmd" => "commands".into(),
+        "type" => "typedefs".into(),
+        "local" | "var" | "let" => "variables".into(),
+        k if k.ends_with('s') => k.to_string(),
+        k => format!("{k}s"),
+    }
+}
+
+/// Lay the symbols out the way Tagbar does: things that contain other
+/// things first, then the rest grouped by kind, each sorted by name.
+/// Markdown keeps its heading order.
+pub fn arrange(symbols: Vec<Symbol>, ft: &str) -> Vec<Symbol> {
+    if ft == "markdown" || symbols.is_empty() {
+        return symbols;
+    }
+    let mut items: Vec<(Symbol, Vec<Symbol>)> = Vec::new();
+    for s in symbols {
+        match items.last_mut() {
+            Some(last) if s.depth > 0 => last.1.push(s),
+            _ => items.push((Symbol { depth: 0, ..s }, Vec::new())),
+        }
+    }
+    let key = |s: &Symbol| s.name.to_lowercase();
+    let (mut scopes, mut leaves): (Vec<_>, Vec<_>) = items.into_iter().partition(|i| !i.1.is_empty());
+    scopes.sort_by_key(|i| key(&i.0));
+    let mut out = Vec::new();
+    for (head, mut kids) in scopes {
+        if kids.iter().all(|k| k.depth == 1) {
+            kids.sort_by_key(key);
+        }
+        out.push(head);
+        out.extend(kids);
+    }
+    let mut kinds: Vec<&'static str> = Vec::new();
+    for (s, _) in &leaves {
+        if !kinds.contains(&s.kind) {
+            kinds.push(s.kind);
+        }
+    }
+    leaves.sort_by_key(|i| key(&i.0));
+    for kind in kinds {
+        out.push(Symbol { line: NO_LINE, depth: 0, kind: GROUP, name: plural(kind) });
+        out.extend(leaves.iter().filter(|l| l.0.kind == kind).map(|l| Symbol { depth: 1, ..l.0.clone() }));
+    }
+    out
+}
+
 /// Index of the symbol the cursor is in.
 pub fn current(symbols: &[Symbol], line: usize) -> Option<usize> {
-    symbols.iter().rposition(|s| s.line <= line)
+    symbols.iter().enumerate().filter(|(_, s)| s.line != NO_LINE && s.line <= line).max_by_key(|(_, s)| s.line).map(|(i, _)| i)
 }
 
 #[cfg(test)]
@@ -209,5 +267,15 @@ mod tests {
         let s = compute(&lines, "rust");
         assert_eq!(current(&s, 0), Some(0));
         assert_eq!(current(&s, 3), Some(1));
+    }
+
+    #[test]
+    fn arranged_like_tagbar() {
+        let lines: Vec<String> = "fn zeta() {}\nstruct B;\nimpl B {\n    fn two() {}\n    fn one() {}\n}\nfn alpha() {}\n".lines().map(String::from).collect();
+        let rows = arrange(compute(&lines, "rust"), "rust");
+        let shown: Vec<(usize, &str)> = rows.iter().map(|s| (s.depth, s.name.as_str())).collect();
+        assert_eq!(shown, vec![(0, "B"), (1, "one"), (1, "two"), (0, "functions"), (1, "alpha"), (1, "zeta"), (0, "structs"), (1, "B")]);
+        assert_eq!(current(&rows, 4).map(|i| rows[i].name.as_str()), Some("one"));
+        assert_eq!(current(&rows, 0).map(|i| rows[i].name.as_str()), Some("zeta"));
     }
 }

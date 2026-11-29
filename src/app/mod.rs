@@ -42,6 +42,14 @@ pub enum Focus {
     Outline,
 }
 
+/// What the top half of the sidebar lists.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Side {
+    Files,
+    Buffers,
+    Git,
+}
+
 /// What fills the window when no file is open.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Home {
@@ -58,7 +66,8 @@ pub enum Hit {
     OutlineRow(usize),
     SideBorder,
     SideSplit,
-    SideTitle,
+    SideTab(usize),
+    ListRow(usize),
     Text,
     Gutter,
     Scrollbar,
@@ -191,6 +200,8 @@ pub struct App {
     pub focus: Focus,
     pub home: Home,
     pub tree: Tree,
+    pub side: Side,
+    pub side_sel: usize,
     pub outline: Vec<Symbol>,
     outline_key: (u64, u64),
     pub outline_sel: usize,
@@ -274,6 +285,8 @@ impl App {
             focus: if (opts.dir.is_some() || opts.tree) && files.is_empty() { Focus::Tree } else { Focus::Editor },
             home,
             tree: Tree::new(root, state.show_hidden, cfg.files.never_show.clone()),
+            side: Side::Files,
+            side_sel: 0,
             outline: Vec::new(),
             outline_key: (0, u64::MAX),
             outline_sel: 0,
@@ -379,6 +392,22 @@ impl App {
         items
     }
 
+    /// Rows of the sidebar's Buffers and Git lists: path, label, git letter.
+    pub fn side_items(&self) -> Vec<(PathBuf, String, Option<char>)> {
+        let root = &self.tree.root;
+        let rel = |p: &Path| p.strip_prefix(root).unwrap_or(p).display().to_string();
+        let status = |p: &Path| self.repo.as_ref().and_then(|r| r.status.get(p)).copied();
+        match self.side {
+            Side::Files => Vec::new(),
+            Side::Buffers => self.bufs.iter().map(|b| (b.path.clone().unwrap_or_default(), b.path.as_deref().map(rel).unwrap_or_else(|| b.name()), b.path.as_deref().and_then(status))).collect(),
+            Side::Git => {
+                let mut v: Vec<_> = self.repo.iter().flat_map(|r| r.status.iter()).filter(|(p, _)| !p.is_dir()).map(|(p, s)| (p.clone(), rel(p), Some(*s))).collect();
+                v.sort();
+                v
+            }
+        }
+    }
+
     /// Title for the terminal window.
     pub fn title(&self) -> String {
         match self.buf() {
@@ -398,7 +427,7 @@ impl App {
         if key != self.outline_key && b.line_count() < 50_000 {
             self.outline_key = key;
             let lines: Vec<String> = (0..b.line_count()).map(|l| b.line(l)).collect();
-            self.outline = crate::outline::compute(&lines, &b.filetype);
+            self.outline = crate::outline::arrange(crate::outline::compute(&lines, &b.filetype), &b.filetype);
         }
         if self.focus != Focus::Outline {
             self.outline_sel = crate::outline::current(&self.outline, b.cursor.line).unwrap_or(0);

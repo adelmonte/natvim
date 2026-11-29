@@ -1,5 +1,5 @@
-//! Colours. The palette is the one the old Neovim config used, with comments
-//! and the selection moved off the error red.
+//! Colours. The palette and what each colour is used for follow the
+//! highlight table of the Neovim config this editor replaces.
 
 use ratatui::style::{Color, Modifier, Style};
 use serde::Deserialize;
@@ -43,8 +43,8 @@ impl Default for ThemeConfig {
             yellow: s("#EACB8B"),
             green: s("#9BCA96"),
             purple: s("#C796C7"),
-            comment: s("#7F92AD"),
-            selection: s("#3F5672"),
+            comment: s("#BF616A"),
+            selection: s("#BF616A"),
         }
     }
 }
@@ -138,7 +138,7 @@ impl Theme {
     }
 
     pub fn muted(&self) -> Style {
-        Style::new().fg(self.comment).bg(self.bg)
+        Style::new().fg(self.navy).bg(self.bg)
     }
 
     pub fn bar(&self) -> Style {
@@ -149,8 +149,8 @@ impl Theme {
         Style::new().fg(self.bright).bg(self.surface2).add_modifier(Modifier::BOLD)
     }
 
-    pub fn border(&self, focused: bool) -> Style {
-        Style::new().fg(if focused { self.navy } else { self.dim }).bg(self.bg)
+    pub fn border(&self, _focused: bool) -> Style {
+        Style::new().fg(self.dim).bg(self.bg)
     }
 
     pub fn title(&self) -> Style {
@@ -171,7 +171,7 @@ impl Theme {
             Kind::Preproc => s.fg(self.navy),
             Kind::Special => s.fg(self.yellow),
             Kind::Punct => s.fg(self.bright),
-            Kind::Tag => s.fg(self.sky),
+            Kind::Tag => s.fg(self.text),
             Kind::Heading => s.fg(self.sky).add_modifier(Modifier::BOLD),
             Kind::Bold => s.fg(self.bright).add_modifier(Modifier::BOLD),
             Kind::Italic => s.fg(self.text).add_modifier(Modifier::ITALIC),

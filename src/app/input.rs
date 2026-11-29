@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use crossterm::event::{Event, KeyCode, KeyEventKind, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 
-use super::{App, Cmdline, Drag, Focus, Hit, Home, Overlay};
+use super::{App, Cmdline, Drag, Focus, Hit, Home, Overlay, Side};
 use crate::action::Action;
 use crate::buffer::Pos;
 use crate::command;
@@ -74,13 +74,11 @@ impl App {
 
     pub fn dashboard_buttons(&self) -> Vec<(char, &'static str, Action)> {
         vec![
-            ('n', "New file", Action::NewFile),
-            ('r', "Recent files", Action::FindRecent),
-            ('f', "Find file", Action::FindFile),
-            ('g', "Find text", Action::FindText),
-            ('e', "File tree", Action::CycleFocus),
-            ('c', "Configuration", Action::Config),
-            ('q', "Quit", Action::Quit),
+            ('n', "\u{f0214}  New File", Action::NewFile),
+            ('r', "\u{f02da}  Recent Files", Action::FindRecent),
+            ('f', "\u{f021e}  Find File", Action::FindFile),
+            ('g', "\u{f0c7c}  Find Text", Action::FindText),
+            ('q', "\u{f0a48}  Quit", Action::Quit),
         ]
     }
 
@@ -95,7 +93,43 @@ impl App {
         }
     }
 
+    /// Open row `i` of the sidebar's Buffers or Git list.
+    fn side_open(&mut self, i: usize) {
+        let Some((path, _, _)) = self.side_items().into_iter().nth(i) else { return };
+        if self.side == Side::Buffers {
+            self.switch_to(i);
+        } else if path.is_file() {
+            self.open_path(&path);
+        }
+    }
+
+    fn side_switch(&mut self, d: isize) {
+        let all = [Side::Files, Side::Buffers, Side::Git];
+        let at = all.iter().position(|s| *s == self.side).unwrap_or(0) as isize;
+        self.side = all[(at + d).rem_euclid(3) as usize];
+        self.side_sel = 0;
+    }
+
     fn tree_key(&mut self, k: KeyCombo) {
+        match k.text() {
+            Some('>') => return self.side_switch(1),
+            Some('<') => return self.side_switch(-1),
+            _ => {}
+        }
+        if self.side != Side::Files {
+            let last = self.side_items().len().saturating_sub(1);
+            match (k.code, k.text()) {
+                (KeyCode::Down, _) | (_, Some('j')) => self.side_sel = (self.side_sel + 1).min(last),
+                (KeyCode::Up, _) | (_, Some('k')) => self.side_sel = self.side_sel.saturating_sub(1),
+                (KeyCode::Enter, _) | (_, Some('l' | 'o' | ' ')) => self.side_open(self.side_sel),
+                (KeyCode::Esc, _) if !self.bufs.is_empty() => self.focus = Focus::Editor,
+                (_, Some('q')) => self.run(Action::ToggleSidebar),
+                (_, Some(':')) => self.open_cmdline(':', ""),
+                (_, Some(c)) if c == self.ed.leader => self.overlay = Some(Overlay::Hints(Vec::new())),
+                _ => {}
+            }
+            return;
+        }
         let page = (self.lay.tree.height as isize - 1).max(1);
         match k.code {
             KeyCode::Down => return self.tree.step(1),
@@ -161,7 +195,7 @@ impl App {
     }
 
     fn outline_jump(&mut self) {
-        let Some(line) = self.outline.get(self.outline_sel).map(|s| s.line) else { return };
+        let Some(line) = self.outline.get(self.outline_sel).map(|s| s.line).filter(|l| *l != crate::outline::NO_LINE) else { return };
         if let Some(b) = self.buf_mut() {
             b.closed_folds.clear();
             b.cursor = b.clamp(Pos::new(line, b.first_nonblank(line)), true);
@@ -527,6 +561,18 @@ impl App {
                     let is_dir = self.tree.selected().is_some_and(|r| r.is_dir);
                     if is_dir || count >= 2 {
                         self.run(Action::TreeOpen);
+                    }
+                }
+                Some(Hit::SideTab(i)) => {
+                    self.side = [Side::Files, Side::Buffers, Side::Git][i.min(2)];
+                    self.side_sel = 0;
+                    self.focus = Focus::Tree;
+                }
+                Some(Hit::ListRow(i)) => {
+                    self.focus = Focus::Tree;
+                    self.side_sel = i;
+                    if count >= 2 {
+                        self.side_open(i);
                     }
                 }
                 Some(Hit::OutlineRow(i)) => {

@@ -43,6 +43,17 @@ pub enum Sign {
     Deleted,
 }
 
+fn roman(mut n: usize) -> String {
+    let mut out = String::new();
+    for (v, s) in [(1000, "M"), (900, "CM"), (500, "D"), (400, "CD"), (100, "C"), (90, "XC"), (50, "L"), (40, "XL"), (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")] {
+        while n >= v {
+            out.push_str(s);
+            n -= v;
+        }
+    }
+    out
+}
+
 pub struct Buffer {
     /// Stable identity while the buffer is open.
     pub id: u64,
@@ -245,7 +256,7 @@ impl Buffer {
     pub fn name(&self) -> String {
         match &self.path {
             Some(p) => p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| p.display().to_string()),
-            None => format!("[New {}]", self.untitled),
+            None => format!("[New {}]", roman(self.untitled)),
         }
     }
 

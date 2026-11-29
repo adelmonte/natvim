@@ -9,7 +9,7 @@ use crossterm::event::KeyCode;
 use ratatui::{
     layout::Rect,
     style::{Modifier, Style},
-    widgets::{Block, Borders, Clear},
+    widgets::{Block, BorderType, Borders, Clear},
     Frame,
 };
 
@@ -99,6 +99,15 @@ impl Picker {
             Source::Buffers => "Open buffers",
             Source::Recent => "Recent files",
             Source::Grep => "Find text",
+        }
+    }
+
+    fn prompt(&self) -> &'static str {
+        match self.source {
+            Source::Files => "Files",
+            Source::Buffers => "Buffers",
+            Source::Recent => "History",
+            Source::Grep => "Live Grep",
         }
     }
 
@@ -246,9 +255,8 @@ fn clip(s: &str, x: usize, w: usize, tab: usize) -> String {
 
 pub fn render(app: &mut App, f: &mut Frame, area: Rect) {
     let theme: Theme = app.theme;
-    let w = (area.width.saturating_sub(4)).min(150).max(area.width.min(30));
-    let h = (area.height.saturating_sub(2)).min(44).max(area.height.min(8));
-    let rect = Rect { x: area.x + (area.width - w) / 2, y: area.y + (area.height - h) / 2, width: w, height: h };
+    // The finder takes the whole window.
+    let rect = area;
     app.lay.hits.modal_barrier();
     app.lay.hits.add(area, Hit::Backdrop);
     app.lay.hits.add(rect, Hit::Status);
@@ -258,6 +266,7 @@ pub fn render(app: &mut App, f: &mut Frame, area: Rect) {
     let count = if p.loading { format!(" {} … ", p.len()) } else { format!(" {} ", p.len()) };
     let block = Block::default()
         .borders(Borders::ALL)
+        .border_type(BorderType::Rounded)
         .border_style(theme.border(true))
         .style(theme.base())
         .title(ratatui::text::Span::styled(format!(" {} ", p.title()), theme.title()))
@@ -270,10 +279,12 @@ pub fn render(app: &mut App, f: &mut Frame, area: Rect) {
     let buf = f.buffer_mut();
 
     // Filter line.
-    let (shown, cx) = p.input.view(inner.width as usize - 3);
-    buf.set_string(inner.x, inner.y, " ❯ ", Style::new().fg(theme.sky).bg(theme.bg).add_modifier(Modifier::BOLD));
-    buf.set_string(inner.x + 3, inner.y, &shown, theme.base());
-    app.cursor = Some((inner.x + 3 + cx as u16, inner.y));
+    let prompt = format!(" {}❯ ", p.prompt());
+    let pw = text::width(&prompt, 1) as u16;
+    let (shown, cx) = p.input.view((inner.width.saturating_sub(pw)) as usize);
+    buf.set_string(inner.x, inner.y, &prompt, Style::new().fg(theme.sky).bg(theme.bg).add_modifier(Modifier::BOLD));
+    buf.set_string(inner.x + pw, inner.y, &shown, theme.base());
+    app.cursor = Some((inner.x + pw + cx as u16, inner.y));
     buf.set_string(inner.x, inner.y + 1, "─".repeat(inner.width as usize), theme.dim());
 
     let body = Rect { x: inner.x, y: inner.y + 2, width: inner.width, height: inner.height - 2 };
@@ -308,7 +319,7 @@ pub fn render(app: &mut App, f: &mut Frame, area: Rect) {
             && let Some(cut) = shown.rfind('/')
         {
             let dir_w = text::width(&shown[..=cut], 4) as u16;
-            buf.set_style(Rect { x: body.x + 2, y: sy, width: dir_w, height: 1 }, Style::new().fg(theme.comment));
+            buf.set_style(Rect { x: body.x + 2, y: sy, width: dir_w, height: 1 }, Style::new().fg(theme.navy));
         }
         app.lay.hits.add(Rect { x: body.x, y: sy, width: list_w, height: 1 }, Hit::PickerRow(i));
     }

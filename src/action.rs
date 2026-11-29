@@ -136,64 +136,71 @@ pub fn default_keys() -> Vec<(&'static str, Action)> {
 
 pub struct Hint {
     pub key: char,
+    pub icon: &'static str,
     pub label: &'static str,
     pub action: Option<Action>,
     pub sub: Vec<Hint>,
 }
 
-fn h(key: char, label: &'static str, action: Action) -> Hint {
-    Hint { key, label, action: Some(action), sub: Vec::new() }
+fn h(key: char, icon: &'static str, label: &'static str, action: Action) -> Hint {
+    Hint { key, icon, label, action: Some(action), sub: Vec::new() }
 }
 
-fn group(key: char, label: &'static str, sub: Vec<Hint>) -> Hint {
-    Hint { key, label, action: None, sub }
+fn group(key: char, icon: &'static str, label: &'static str, sub: Vec<Hint>) -> Hint {
+    Hint { key, icon, label, action: None, sub }
 }
 
 /// The menu behind the leader key.
 pub fn leader_menu() -> Vec<Hint> {
     vec![
-        h('w', "Save", Action::Save),
-        h('a', "Save as", Action::SaveAs),
-        h('q', "Quit", Action::Quit),
-        h('x', "Save and quit", Action::SaveQuit),
-        h('Q', "Quit without saving", Action::ForceQuit),
-        h('e', "Cycle focus", Action::CycleFocus),
-        h('T', "Toggle sidebar", Action::ToggleSidebar),
-        h('m', "CUA mode", Action::ToggleCua),
-        h('/', "Comment", Action::Comment),
-        h('y', "Copy", Action::Copy),
-        h('d', "Cut", Action::Cut),
-        h('p', "Paste", Action::Paste),
-        h('W', "Toggle wrap", Action::ToggleWrap),
-        h('S', "Toggle spell", Action::ToggleSpell),
-        h('R', "Relative numbers", Action::ToggleRelative),
-        h('h', "Key reference", Action::Help),
-        group('f', "Find", vec![
-            h('f', "Files", Action::FindFile),
-            h('g', "Text in files", Action::FindText),
-            h('w', "Word under cursor", Action::FindWord),
-            h('b', "Open files", Action::FindBuffer),
-            h('r', "Recent files", Action::FindRecent),
-            h('c', "Commands", Action::CommandLine),
+        h('w', "\u{f0193}", "Save File", Action::Save),
+        h('a', "\u{f0193}", "Save As", Action::SaveAs),
+        h('q', "\u{f05fc}", "Quit", Action::Quit),
+        h('x', "\u{f05fc}", "Save & Quit", Action::SaveQuit),
+        h('Q', "\u{f0a48}", "Quit All (no save)", Action::ForceQuit),
+        h('e', "\u{f0645}", "Cycle Focus", Action::CycleFocus),
+        h('T', "\u{f035f}", "Toggle Sidebar", Action::ToggleSidebar),
+        h('m', "\u{f037d}", "CUA/Mouse Mode", Action::ToggleCua),
+        h('R', "\u{f03a0}", "Relative Numbers", Action::ToggleRelative),
+        h('W', "\u{f05b6}", "Toggle Line Wrap", Action::ToggleWrap),
+        h('S', "\u{f04c6}", "Toggle Spell Check", Action::ToggleSpell),
+        h('/', "\u{f0189}", "Comment Line", Action::Comment),
+        h('y', "\u{f018f}", "Copy to Clipboard", Action::Copy),
+        h('d', "\u{f0190}", "Cut to Clipboard", Action::Cut),
+        h('p', "\u{f0192}", "Paste from Clipboard", Action::Paste),
+        group('f', "\u{f0349}", "Find", vec![
+            h('f', "\u{f021e}", "Files", Action::FindFile),
+            h('g', "\u{f0c7c}", "Grep Text", Action::FindText),
+            h('b', "\u{f0219}", "Buffers", Action::FindBuffer),
+            h('r', "\u{f02da}", "Recent Files", Action::FindRecent),
+            h('h', "\u{f02d6}", "Help", Action::Help),
+            h('c', "\u{f0633}", "Commands", Action::CommandLine),
+            h('k', "\u{f030c}", "Keymaps", Action::Help),
+            h('w', "\u{f0b36}", "Word Under Cursor", Action::FindWord),
         ]),
-        group('b', "Buffers", vec![
-            h('n', "Next", Action::NextBuffer),
-            h('p', "Previous", Action::PrevBuffer),
-            h('d', "Close", Action::Close),
-            h('D', "Close all others", Action::CloseOthers),
-            h('h', "Move left", Action::MoveBufferLeft),
-            h('l', "Move right", Action::MoveBufferRight),
-            h('b', "Pick", Action::FindBuffer),
+        group('b', "\u{f04e9}", "Buffers", vec![
+            h('n', "\u{f04ad}", "Next", Action::NextBuffer),
+            h('p', "\u{f04ae}", "Previous", Action::PrevBuffer),
+            h('d', "\u{f0156}", "Delete/Close", Action::Close),
+            h('D', "\u{f0aa5}", "Delete Others", Action::CloseOthers),
+            h('h', "\u{f0731}", "Move Left", Action::MoveBufferLeft),
+            h('L', "\u{f0730}", "Move Right", Action::MoveBufferRight),
+            h('b', "\u{f0e1e}", "Pick Buffer", Action::FindBuffer),
         ]),
-        group('g', "Git", vec![h('j', "Next change", Action::NextHunk), h('k', "Previous change", Action::PrevHunk)]),
-        group('z', "Spell", vec![
-            h('z', "Toggle spell check", Action::ToggleSpell),
-            h('s', "Suggest", Action::SpellSuggest),
-            h('n', "Next misspelling", Action::SpellNext),
-            h('p', "Previous misspelling", Action::SpellPrev),
-            h('a', "Add word to dictionary", Action::SpellAdd),
+        group('g', "\u{f02a2}", "Git", vec![h('j', "\u{f04ad}", "Next Hunk", Action::NextHunk), h('k', "\u{f04ae}", "Previous Hunk", Action::PrevHunk)]),
+        group('z', "\u{f04c6}", "Spell Check", vec![
+            h('z', "\u{f04c6}", "Toggle Spell Check", Action::ToggleSpell),
+            h('s', "\u{f0336}", "Suggest Corrections", Action::SpellSuggest),
+            h('n', "\u{f04ad}", "Next Misspelled", Action::SpellNext),
+            h('p', "\u{f04ae}", "Previous Misspelled", Action::SpellPrev),
+            h('a', "\u{f0752}", "Add to Dictionary", Action::SpellAdd),
         ]),
-        group('s', "Settings", vec![h('c', "Edit config", Action::Config), h('k', "Key reference", Action::Help), h('n', "Line numbers", Action::ToggleNumber), h('h', "Hidden files", Action::ToggleHidden)]),
+        group('s', "\u{f0493}", "Settings", vec![
+            h('c', "\u{f08b1}", "Config", Action::Config),
+            h('k', "\u{f030c}", "Keymaps", Action::Help),
+            h('n', "\u{f03a0}", "Line Numbers", Action::ToggleNumber),
+            h('h', "\u{f0613}", "Hidden Files", Action::ToggleHidden),
+        ]),
     ]
 }
 

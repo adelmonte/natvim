@@ -240,14 +240,17 @@ pub fn render(app: &mut App, f: &mut Frame, area: Rect) {
     for (y, (row, first, fold)) in rows.iter().enumerate() {
         let sy = text_rect.y + y as u16;
         let on_cursor_line = row.line == cursor.line;
-        let line_bg = if fold.is_some() || on_cursor_line { theme.surface } else { theme.bg };
+        let line_bg = if on_cursor_line { theme.surface2 } else { theme.bg };
         buf.set_style(Rect { x: area.x, y: sy, width: area.width - 1, height: 1 }, Style::new().bg(line_bg));
 
         if cached.as_ref().map(|c| c.0) != Some(row.line) {
             let s = b.line(row.line);
             let chars: Vec<char> = s.chars().collect();
             let mut styles = vec![theme.kind(crate::theme::Kind::Text).bg(line_bg); chars.len()];
-            if chars.len() < 5000 {
+            if fold.is_some() {
+                // A closed fold is one flat colour, as vim's Folded group is.
+                styles.fill(Style::new().fg(theme.red).bg(line_bg).add_modifier(Modifier::ITALIC));
+            } else if chars.len() < 5000 {
                 for sp in b.hl.spans(row.line) {
                     for st in styles.iter_mut().take(sp.end as usize).skip(sp.start as usize) {
                         *st = theme.kind(sp.kind).bg(line_bg);
@@ -256,7 +259,7 @@ pub fn render(app: &mut App, f: &mut Frame, area: Rect) {
                 if spell_on && let Some(dict) = &app.dict {
                     for (s0, e0) in misspelled(dict, b, row.line, &s) {
                         for st in styles.iter_mut().take(e0).skip(s0) {
-                            *st = st.add_modifier(Modifier::UNDERLINED).underline_color(theme.red);
+                            *st = st.fg(theme.red).add_modifier(Modifier::UNDERLINED).underline_color(theme.red);
                         }
                     }
                 }
@@ -272,7 +275,7 @@ pub fn render(app: &mut App, f: &mut Frame, area: Rect) {
             if let Some((a, m)) = pair {
                 for p in [a, m] {
                     if p >= ls && p - ls < styles.len() {
-                        styles[p - ls] = styles[p - ls].bg(theme.dim).add_modifier(Modifier::BOLD);
+                        styles[p - ls] = Style::new().fg(theme.bright).bg(theme.red).add_modifier(Modifier::BOLD);
                     }
                 }
             }
@@ -292,11 +295,11 @@ pub fn render(app: &mut App, f: &mut Frame, area: Rect) {
                 (None, true) => "▼",
                 _ => " ",
             };
-            buf.set_string(area.x, sy, fold_mark, Style::new().fg(if fold.is_some() { theme.comment } else { theme.dim }).bg(line_bg));
+            buf.set_string(area.x, sy, fold_mark, Style::new().fg(theme.red).bg(line_bg));
             let (sign, color) = match b.signs.get(&row.line) {
                 Some(Sign::Added) => ("│", theme.green),
                 Some(Sign::Changed) => ("│", theme.yellow),
-                Some(Sign::Deleted) => ("▁", theme.red),
+                Some(Sign::Deleted) => ("_", theme.red),
                 None => (" ", theme.dim),
             };
             buf.set_string(area.x + 1, sy, sign, Style::new().fg(color).bg(line_bg));
@@ -363,7 +366,7 @@ pub fn render(app: &mut App, f: &mut Frame, area: Rect) {
         let end_cx = cell_of(abs_x);
         if let Some(last) = fold {
             let tail = b.line(*last);
-            put(buf, end_cx, &format!(" ⋯ {} ⋯ {} lines", tail.trim(), last - row.line + 1), Style::new().fg(theme.comment).bg(line_bg).add_modifier(Modifier::ITALIC));
+            put(buf, end_cx, &format!("...{}", tail.trim()), Style::new().fg(theme.red).bg(line_bg).add_modifier(Modifier::ITALIC));
         } else if row.end >= chars.len()
             && let Some((s0, e0)) = sel
         {

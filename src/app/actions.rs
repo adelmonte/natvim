@@ -147,8 +147,8 @@ impl App {
             return Vec::new();
         }
         let base = b.line_start(b.cursor.line);
-        let mut items: Vec<MenuItem> = dict.suggest(&word, 8).into_iter().map(|w| MenuItem { label: w.clone(), hint: String::new(), action: Some(Action::Replace(base + s, base + e, w)) }).collect();
-        items.push(MenuItem { label: format!("Add \"{word}\" to dictionary"), hint: String::new(), action: Some(Action::SpellAdd) });
+        let mut items: Vec<MenuItem> = dict.suggest(&word, 8).into_iter().map(|w| MenuItem { label: format!("\u{f04c6} {w}"), hint: String::new(), action: Some(Action::Replace(base + s, base + e, w)) }).collect();
+        items.push(MenuItem { label: format!("\u{f0752} Add \"{word}\" to Dictionary"), hint: String::new(), action: Some(Action::SpellAdd) });
         items.push(MenuItem { label: String::new(), hint: String::new(), action: None });
         items
     }
@@ -156,28 +156,26 @@ impl App {
     pub fn editor_menu(&mut self, x: u16, y: u16) {
         let item = |label: &str, hint: &str, a: Action| MenuItem { label: label.to_string(), hint: hint.to_string(), action: Some(a) };
         let sep = || MenuItem { label: String::new(), hint: String::new(), action: None };
-        let cua = self.ed.cua;
         let mut items = self.spell_items();
         items.extend([
-            item("Cut", if cua { "C-x" } else { "d" }, Action::Cut),
-            item("Copy", if cua { "C-c" } else { "y" }, Action::Copy),
-            item("Paste", if cua { "C-v" } else { "p" }, Action::Paste),
-            item("Delete", "", Action::Delete),
-            item("Select all", if cua { "C-a" } else { "" }, Action::SelectAll),
+            item("\u{f0190} Cut (Ctrl+X)", "", Action::Cut),
+            item("\u{f018f} Copy (Ctrl+C)", "", Action::Copy),
+            item("\u{f0192} Paste (Ctrl+V)", "", Action::Paste),
+            item("\u{f01b4} Delete", "", Action::Delete),
+            item("\u{f0489} Select All (Ctrl+A)", "", Action::SelectAll),
             sep(),
-            item("Undo", if cua { "C-z" } else { "u" }, Action::Undo),
-            item("Redo", if cua { "C-y" } else { "C-r" }, Action::Redo),
+            item("\u{f054c} Undo (Ctrl+Z)", "", Action::Undo),
+            item("\u{f044e} Redo (Ctrl+Y)", "", Action::Redo),
             sep(),
-            item("Comment", "C-/", Action::Comment),
-            item("Save", "C-s", Action::Save),
-            item("Rename file", "F2", Action::Rename),
+            item("\u{f0189} Comment (Ctrl+/)", "", Action::Comment),
+            item("\u{f0455} Rename File (F2)", "", Action::Rename),
             sep(),
-            item(if cua { "Switch to vim keys" } else { "Switch to CUA keys" }, "M-c", Action::ToggleCua),
-            item("Toggle sidebar", "C-b", Action::ToggleSidebar),
-            item(if self.wrap() { "Stop wrapping lines" } else { "Wrap long lines" }, "", Action::ToggleWrap),
-            item(if self.spell_on() { "Stop spell check" } else { "Check spelling" }, "", Action::ToggleSpell),
+            item("\u{f030c} Toggle CUA Mode (Alt+C)", "", Action::ToggleCua),
+            item("\u{f035f} Toggle Sidebar (Ctrl+B)", "", Action::ToggleSidebar),
+            item("\u{f05b6} Toggle Line Wrap (,W)", "", Action::ToggleWrap),
+            item("\u{f04c6} Toggle Spell Check (,S)", "", Action::ToggleSpell),
             sep(),
-            item("Key reference", "F1", Action::Help),
+            item("\u{f02d6} Key Reference (F1)", "", Action::Help),
         ]);
         self.overlay = Some(Overlay::Menu(Menu { x, y, items, sel: 0 }));
     }
@@ -186,22 +184,22 @@ impl App {
         let item = |label: &str, hint: &str, a: Action| MenuItem { label: label.to_string(), hint: hint.to_string(), action: Some(a) };
         let sep = || MenuItem { label: String::new(), hint: String::new(), action: None };
         let items = vec![
-            item("New file", "a", Action::TreeNewFile),
-            item("New folder", "A", Action::TreeNewDir),
+            item("\u{f0214} New File (a)", "", Action::TreeNewFile),
+            item("\u{f0257} New Folder (A)", "", Action::TreeNewDir),
             sep(),
-            item("Open", "Enter", Action::TreeOpen),
-            item("Use as tree root", "C", Action::TreeRoot),
+            item("\u{f03cc} Open (Enter)", "", Action::TreeOpen),
+            item("\u{f0645} Use as Tree Root (C)", "", Action::TreeRoot),
             sep(),
-            item("Cut", "x", Action::TreeCut),
-            item("Copy", "y", Action::TreeCopy),
-            item("Paste", "p", Action::TreePaste),
-            item("Rename", "r", Action::TreeRename),
+            item("\u{f0190} Cut (x)", "", Action::TreeCut),
+            item("\u{f018f} Copy (y)", "", Action::TreeCopy),
+            item("\u{f0192} Paste (p)", "", Action::TreePaste),
             sep(),
-            item("Copy full path", "", Action::TreeCopyPath(true)),
-            item("Copy relative path", "", Action::TreeCopyPath(false)),
-            item(if self.tree.show_hidden { "Hide hidden files" } else { "Show hidden files" }, ".", Action::ToggleHidden),
+            item("\u{f0455} Rename (r)", "", Action::TreeRename),
+            item("\u{f0252} Copy Absolute Path", "", Action::TreeCopyPath(true)),
+            item("\u{f0252} Copy Relative Path", "", Action::TreeCopyPath(false)),
+            item("\u{f0613} Toggle Hidden Files (.)", "", Action::ToggleHidden),
             sep(),
-            item(if crate::tree::has_trash() { "Move to trash" } else { "Delete" }, "d", Action::TreeDelete),
+            item("\u{f01b4} Delete (d)", "", Action::TreeDelete),
         ];
         self.overlay = Some(Overlay::Menu(Menu { x, y, items, sel: 0 }));
     }

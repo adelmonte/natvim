@@ -5,7 +5,7 @@ use ratatui::{
     layout::Rect,
     style::{Modifier, Style},
     text::Span,
-    widgets::{Block, Borders, Clear},
+    widgets::{Block, BorderType, Borders, Clear},
     Frame,
 };
 
@@ -19,7 +19,7 @@ const COMPLETION_ROWS: usize = 10;
 fn boxed(app: &mut App, f: &mut Frame, rect: Rect, title: &str) -> Rect {
     let theme = app.theme;
     f.render_widget(Clear, rect);
-    let mut block = Block::default().borders(Borders::ALL).border_style(theme.border(true)).style(theme.base());
+    let mut block = Block::default().borders(Borders::ALL).border_type(BorderType::Rounded).border_style(theme.border(true)).style(theme.base());
     if !title.is_empty() {
         block = block.title(Span::styled(format!(" {title} "), theme.title()));
     }
@@ -48,39 +48,42 @@ pub fn cmdline(app: &mut App, f: &mut Frame, row: Rect) {
     }
 
     let n = c.items.len().min(COMPLETION_ROWS);
-    if n == 0 || row.y < n as u16 + 1 {
+    if n == 0 || row.y < n as u16 + 3 {
         return;
     }
     let label_w = c.items.iter().map(|i| text::width(&i.label, 1)).max().unwrap_or(0).min(30);
-    let w = (c.items.iter().map(|i| text::width(&i.desc, 1)).max().unwrap_or(0) + label_w + 5).clamp(30, row.width as usize) as u16;
-    let rect = Rect { x: row.x, y: row.y - n as u16, width: w, height: n as u16 };
-    let mut hits = Vec::new();
-    for y in 0..n {
-        let i = c.scroll + y;
-        let Some(item) = c.items.get(i) else { break };
-        let sy = rect.y + y as u16;
-        let sel = c.sel == Some(i);
-        let bg = if sel { theme.surface2 } else { theme.surface };
-        buf.set_style(Rect { x: rect.x, y: sy, width: w, height: 1 }, Style::new().bg(bg));
-        buf.set_string(rect.x, sy, " ".repeat(w as usize), Style::new().bg(bg));
-        buf.set_stringn(rect.x + 1, sy, fit(&item.label, label_w), label_w, Style::new().fg(if sel { theme.bright } else { theme.sky }).bg(bg).add_modifier(Modifier::BOLD));
-        let dx = label_w + 3;
-        if (w as usize) > dx + 1 {
-            buf.set_string(rect.x + dx as u16, sy, fit(&item.desc, w as usize - dx - 1), Style::new().fg(if sel { theme.text } else { theme.comment }).bg(bg));
-        }
-        hits.push((Rect { x: rect.x, y: sy, width: w, height: 1 }, i));
-    }
-    if c.items.len() > n {
-        let more = format!(" {}/{} ", c.sel.map(|s| s + 1).unwrap_or(0), c.items.len());
-        let mw = more.len() as u16;
-        if w > mw + 2 {
-            buf.set_string(rect.right() - mw, rect.y, more, Style::new().fg(theme.dim).bg(theme.surface));
-        }
-    }
+    let w = (c.items.iter().map(|i| text::width(&i.desc, 1)).max().unwrap_or(0) + label_w + 7).clamp(30, row.width as usize) as u16;
+    let rect = Rect { x: row.x, y: row.y - n as u16 - 2, width: w, height: n as u16 + 2 };
+    let (items, sel, scroll, total) = (c.items.clone(), c.sel, c.scroll, c.items.len());
+    let inner = boxed(app, f, rect, "");
     app.lay.hits.modal_barrier();
     app.lay.hits.add(app.lay.size, Hit::Backdrop);
-    for (r, i) in hits {
-        app.lay.hits.add(r, Hit::Completion(i));
+    let buf = f.buffer_mut();
+    for y in 0..n {
+        let i = scroll + y;
+        let Some(item) = items.get(i) else { break };
+        let sy = inner.y + y as u16;
+        let on = sel == Some(i);
+        let bg = if on { theme.surface2 } else { theme.bg };
+        buf.set_style(Rect { x: inner.x, y: sy, width: inner.width, height: 1 }, Style::new().bg(bg));
+        let mut label = Style::new().fg(if on { theme.bright } else { theme.text }).bg(bg);
+        if on {
+            label = label.add_modifier(Modifier::BOLD);
+        }
+        buf.set_stringn(inner.x + 1, sy, fit(&item.label, label_w), label_w, label);
+        let dx = label_w + 3;
+        if (inner.width as usize) > dx + 1 {
+            buf.set_string(inner.x + dx as u16, sy, fit(&item.desc, inner.width as usize - dx - 1), Style::new().fg(theme.blue).bg(bg).add_modifier(Modifier::ITALIC));
+        }
+        app.lay.hits.add(Rect { x: inner.x, y: sy, width: inner.width, height: 1 }, Hit::Completion(i));
+    }
+    // Scrollbar on the border when the list is longer than the box.
+    if total > n {
+        let size = (n * n / total).max(1);
+        let pos = (scroll * n / total).min(n - size);
+        for y in pos..pos + size {
+            buf.set_string(rect.right() - 1, inner.y + y as u16, "█", theme.dim());
+        }
     }
 }
 
@@ -89,28 +92,29 @@ pub fn menu(app: &mut App, f: &mut Frame, area: Rect) {
     let Some(Overlay::Menu(m)) = &app.overlay else { return };
     let label_w = m.items.iter().map(|i| text::width(&i.label, 1)).max().unwrap_or(0);
     let hint_w = m.items.iter().map(|i| text::width(&i.hint, 1)).max().unwrap_or(0);
-    let w = ((label_w + hint_w + 6) as u16).min(area.width);
-    let h = (m.items.len() as u16 + 2).min(area.height);
-    let rect = Rect { x: m.x.min(area.right().saturating_sub(w)), y: if m.y + h > area.bottom() { m.y.saturating_sub(h).max(area.y) } else { m.y }, width: w, height: h };
+    let w = ((label_w + hint_w + 2 + if hint_w > 0 { 2 } else { 0 }) as u16).min(area.width);
+    let h = (m.items.len() as u16).min(area.height);
+    let inner = Rect { x: m.x.min(area.right().saturating_sub(w)), y: if m.y + h > area.bottom() { m.y.saturating_sub(h).max(area.y) } else { m.y }, width: w, height: h };
     let rows: Vec<(String, String, bool)> = m.items.iter().map(|i| (i.label.clone(), i.hint.clone(), i.action.is_some())).collect();
     let sel = m.sel;
-    let inner = boxed(app, f, rect, "");
     app.lay.hits.modal_barrier();
     app.lay.hits.add(area, Hit::Backdrop);
-    app.lay.hits.add(rect, Hit::Status);
+    app.lay.hits.add(inner, Hit::Status);
     let buf = f.buffer_mut();
+    let plain = Style::new().fg(theme.text).bg(theme.surface);
     for (i, (label, hint, active)) in rows.iter().enumerate().take(inner.height as usize) {
         let sy = inner.y + i as u16;
+        buf.set_string(inner.x, sy, " ".repeat(inner.width as usize), plain);
         if !active {
-            buf.set_string(inner.x, sy, "─".repeat(inner.width as usize), theme.dim());
+            buf.set_string(inner.x, sy, "─".repeat(inner.width as usize), Style::new().fg(theme.dim).bg(theme.surface));
             continue;
         }
-        let style = if i == sel { theme.selected() } else { theme.base() };
+        let style = if i == sel { Style::new().fg(theme.bright).bg(theme.surface2) } else { plain };
         buf.set_style(Rect { x: inner.x, y: sy, width: inner.width, height: 1 }, style);
         buf.set_stringn(inner.x + 1, sy, label, inner.width as usize - 1, style);
         let hw = text::width(hint, 1) as u16;
         if hw > 0 && inner.width > hw + 2 {
-            buf.set_string(inner.right() - hw - 1, sy, hint, Style::new().fg(theme.comment).bg(style.bg.unwrap_or(theme.bg)));
+            buf.set_string(inner.right() - hw - 1, sy, hint, style);
         }
         app.lay.hits.add(Rect { x: inner.x, y: sy, width: inner.width, height: 1 }, Hit::MenuItem(i));
     }
@@ -170,20 +174,40 @@ pub fn hints(app: &mut App, f: &mut Frame, area: Rect) {
     let path = path.clone();
     let items = app.leader_items(&path);
     let mut title = app.ed.leader.to_string();
-    title.extend(path.iter());
-    let w = (items.iter().map(|i| text::width(i.label, 1)).max().unwrap_or(0) as u16 + 10).max(24).min(area.width);
-    let h = (items.len() as u16 + 2).min(area.height);
-    let rect = Rect { x: area.right() - w, y: area.bottom() - h, width: w, height: h };
+    for k in &path {
+        title.push_str(" » ");
+        title.push(*k);
+    }
+    let icons = app.cfg.editor.icons;
+    let col_w = items.iter().map(|i| text::width(i.label, 1)).max().unwrap_or(0) + if icons { 10 } else { 8 };
+    let cols = ((area.width as usize).saturating_sub(6) / col_w.max(1)).max(1);
+    let rows = items.len().div_ceil(cols).max(1);
+    let h = (rows as u16 + 4).min(area.height);
+    let rect = Rect { x: area.x, y: area.bottom() - h, width: area.width, height: h };
     let inner = boxed(app, f, rect, &title);
     app.lay.hits.modal_barrier();
     app.lay.hits.add(area, Hit::Backdrop);
     let buf = f.buffer_mut();
-    for (i, item) in items.iter().enumerate().take(inner.height as usize) {
-        let sy = inner.y + i as u16;
-        buf.set_string(inner.x + 1, sy, item.key.to_string(), Style::new().fg(theme.orange).bg(theme.bg).add_modifier(Modifier::BOLD));
+    for (i, item) in items.iter().enumerate() {
+        let (col, row) = (i / rows, i % rows);
+        let (x, sy) = (inner.x + 2 + (col * col_w) as u16, inner.y + 1 + row as u16);
+        if sy + 1 >= inner.bottom() + 1 || x + 6 >= inner.right() {
+            continue;
+        }
         let group = item.action.is_none();
-        buf.set_string(inner.x + 3, sy, if group { "+" } else { "→" }, theme.dim());
-        buf.set_stringn(inner.x + 5, sy, item.label, inner.width.saturating_sub(5) as usize, Style::new().fg(if group { theme.sky } else { theme.text }).bg(theme.bg));
+        buf.set_string(x, sy, item.key.to_string(), Style::new().fg(theme.sky).bg(theme.bg).add_modifier(Modifier::BOLD));
+        buf.set_string(x + 2, sy, "➜", Style::new().fg(theme.red).bg(theme.bg));
+        let mut lx = x + 4;
+        if icons {
+            buf.set_string(lx, sy, item.icon, Style::new().fg(theme.blue).bg(theme.bg));
+            lx += 2;
+        }
+        let label = if group { format!("+{}", item.label) } else { item.label.to_string() };
+        let mut style = Style::new().fg(if group { theme.blue } else { theme.text }).bg(theme.bg);
+        if group {
+            style = style.add_modifier(Modifier::BOLD);
+        }
+        buf.set_stringn(lx, sy, label, inner.right().saturating_sub(lx) as usize, style);
     }
 }
 

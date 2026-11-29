@@ -36,7 +36,7 @@ impl App {
         });
         let tx = self.tx.clone();
         std::thread::spawn(move || {
-            if let Ok(out) = Command::new("date").arg("+%A, %B %-d, %Y").output() {
+            if let Ok(out) = Command::new("date").arg("+%A, %B %d, %Y").output() {
                 let _ = tx.send(Bg::Date(String::from_utf8_lossy(&out.stdout).trim().to_string()));
             }
         });

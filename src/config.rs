@@ -62,8 +62,8 @@ filetypes = ["markdown", "text", "gitcommit"]
 # yellow = "#EACB8B"
 # green = "#9BCA96"
 # purple = "#C796C7"
-# comment = "#7F92AD"
-# selection = "#3F5672"
+# comment = "#BF616A"
+# selection = "#BF616A"
 
 [keys]
 # Keys that work in every mode. One key or a list of keys per action.
@@ -196,7 +196,7 @@ pub struct State {
 
 impl Default for State {
     fn default() -> Self {
-        Self { wrap: true, spell: false, show_hidden: false, sidebar_open: true, sidebar_width: 31, sidebar_ratio: 0.7, recent: Vec::new(), pos: Vec::new(), path: None }
+        Self { wrap: false, spell: false, show_hidden: false, sidebar_open: true, sidebar_width: 37, sidebar_ratio: 0.5, recent: Vec::new(), pos: Vec::new(), path: None }
     }
 }
 
