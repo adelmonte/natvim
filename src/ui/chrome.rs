@@ -320,31 +320,24 @@ pub fn sidebar(app: &mut App, f: &mut Frame, area: Rect) {
         return;
     }
 
-    // Source tabs: each as wide as its label needs, spare room shared out.
-    // Icons get two cells, since terminals draw these glyphs wide.
-    let sources = [(Side::Files, "\u{f0219}", "Files"), (Side::Buffers, "\u{f021a}", "Buffers"), (Side::Git, "\u{f02a2}", "Git")];
-    let icons = app.cfg.editor.icons && w >= 30;
-    let natural: Vec<u16> = sources.iter().map(|s| s.2.len() as u16 + 2 + if icons { 3 } else { 0 }).collect();
-    let spare = w.saturating_sub(natural.iter().sum());
-    let mut x = side.x;
-    for (i, (src, icon, label)) in sources.iter().enumerate() {
-        let tw = if i == 2 { side.right().saturating_sub(x) } else { (natural[i] + spare / 3).min(side.right().saturating_sub(x)) };
+    // Source tabs: plain labels in thirds, the current one underlined.
+    let sources = [(Side::Files, "Files"), (Side::Buffers, "Buffers"), (Side::Git, "Git")];
+    let each = w / 3;
+    for (i, (src, label)) in sources.iter().enumerate() {
+        let x = side.x + each * i as u16;
+        let tw = if i == 2 { w - each * 2 } else { each };
         let on = *src == app.side;
-        let style = if on { Style::new().fg(theme.bg).bg(theme.sky).add_modifier(Modifier::BOLD) } else { Style::new().fg(theme.text).bg(theme.surface) };
-        let rect = Rect { x, y: side.y, width: tw, height: 1 };
-        buf.set_style(rect, style);
-        let lw = label.len() as u16 + if icons { 3 } else { 0 };
-        let mut lx = x + tw.saturating_sub(lw) / 2;
-        if icons {
-            buf.set_stringn(lx, side.y, icon, 1, if on { style } else { style.fg(theme.sky) });
-            lx += 3;
+        let lw = label.len() as u16;
+        let lx = x + tw.saturating_sub(lw) / 2;
+        let style = if on { Style::new().fg(theme.bright).bg(theme.bg).add_modifier(Modifier::BOLD) } else { Style::new().fg(theme.navy).bg(theme.bg) };
+        buf.set_stringn(lx, side.y, label, tw as usize, style);
+        if on {
+            let ux = lx.saturating_sub(1).max(x);
+            buf.set_stringn(ux, side.y + 1, "━".repeat(lw as usize + 2), (x + tw - ux) as usize, Style::new().fg(theme.sky).bg(theme.bg));
         }
-        buf.set_stringn(lx, side.y, label, rect.right().saturating_sub(lx) as usize, style);
-        app.lay.hits.add(rect, Hit::SideTab(i));
-        x += tw;
+        app.lay.hits.add(Rect { x, y: side.y, width: tw, height: 2 }, Hit::SideTab(i));
     }
 
-    // One empty row under the tabs keeps the list from crowding them.
     let show_outline = !app.bufs.is_empty();
     let below = side.height - 2;
     let top_h = if show_outline { ((below as f32 - 1.0) * app.state.sidebar_ratio.clamp(0.2, 0.9)) as u16 } else { below }.max(3);
