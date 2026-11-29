@@ -1,0 +1,23 @@
+[package]
+name = "natvim"
+version = "0.1.0"
+edition = "2024"
+description = "A small modal text editor with a file tree, in one binary"
+license = "GPL-3.0-or-later"
+authors = ["adelmonte"]
+
+[profile.release]
+lto = "thin"
+strip = true
+
+[dependencies]
+crossterm = "0.29"
+dirs = "7.0.0"
+ratatui = "0.30"
+regex = "1"
+ropey = "1.6"
+serde = { version = "1.0.229", features = ["derive"] }
+syntect = { version = "5.3.0", default-features = false, features = ["parsing", "regex-fancy"] }
+toml = "1.2.3"
+two-face = { version = "0.5.2", default-features = false, features = ["syntect-fancy"] }
+unicode-width = "0.2.3"
