@@ -15,7 +15,9 @@ optdepends=('git: branch, file status and change marks'
             'polkit: save files as root'
             'glib2: move deleted files to the trash'
             'kitty: desktop launchers')
-source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+# The repository is private, so the source is a local tarball made with
+#   git archive --prefix=natvim-$pkgver/ -o packaging/natvim-$pkgver.tar.gz v$pkgver
+source=("$pkgname-$pkgver.tar.gz")
 sha256sums=('SKIP')
 options=('!lto')
 
