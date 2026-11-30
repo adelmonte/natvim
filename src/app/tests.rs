@@ -268,6 +268,12 @@ fn help_and_leader_menu_render() {
     a.feed("<F1>");
     let s = screen(&mut a, 110, 40);
     assert!(s.contains("Key reference") && s.contains("Ctrl+S"), "{s}");
+    assert!(s.contains("Everywhere ─") && s.contains("0% · j/k scroll · Esc close"), "{s}");
+    // Scrolling past the end clamps, and long descriptions wrap rather than being cut.
+    a.feed(&"j".repeat(2000));
+    let s = screen(&mut a, 60, 40);
+    assert!(s.contains("100% · j/k scroll"), "{s}");
+    assert!(matches!(a.overlay, Some(Overlay::Help(n)) if n < 2000));
     a.feed("<Esc>,");
     let s = screen(&mut a, 110, 40);
     assert!(s.contains("Save"), "{s}");
@@ -301,3 +307,4 @@ fn the_terminal_cursor_tracks_the_text_cursor() {
     screen(&mut a, 80, 20);
     assert_eq!(a.cursor, Some((1, 19)));
 }
+

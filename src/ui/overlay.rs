@@ -4,8 +4,8 @@
 use ratatui::{
     layout::Rect,
     style::{Modifier, Style},
-    text::Span,
-    widgets::{Block, BorderType, Borders, Clear},
+    text::{Line, Span},
+    widgets::{Block, BorderType, Borders, Clear, Paragraph},
     Frame,
 };
 
@@ -287,62 +287,142 @@ const KEYS: &[(&str, &[(&str, &str)])] = &[
     ),
 ];
 
-fn help_lines(app: &App) -> Vec<(String, String, bool)> {
+enum HelpRow {
+    Section(String),
+    Key(String, String),
+    Text(String),
+}
+
+fn help_rows(app: &App) -> Vec<HelpRow> {
     let mut out = Vec::new();
     for (title, keys) in KEYS {
-        out.push((title.to_string(), String::new(), true));
-        out.extend(keys.iter().map(|(k, d)| (k.to_string(), d.to_string(), false)));
-        out.push((String::new(), String::new(), false));
+        out.push(HelpRow::Section(title.to_string()));
+        out.extend(keys.iter().map(|(k, d)| HelpRow::Key(k.to_string(), d.to_string())));
     }
     let leader = app.ed.leader;
-    out.push((format!("Leader menu ({leader})"), String::new(), true));
+    out.push(HelpRow::Section(format!("Leader menu ({leader})")));
     for item in crate::action::leader_menu() {
         if item.sub.is_empty() {
-            out.push((format!("{leader}{}", item.key), item.label.to_string(), false));
+            out.push(HelpRow::Key(format!("{leader}{}", item.key), item.label.to_string()));
         }
         for sub in &item.sub {
-            out.push((format!("{leader}{}{}", item.key, sub.key), format!("{}: {}", item.label, sub.label), false));
+            out.push(HelpRow::Key(format!("{leader}{}{}", item.key, sub.key), format!("{}: {}", item.label, sub.label)));
         }
     }
-    out.push((String::new(), String::new(), false));
-    out.push(("Commands (type : then a name or part of a description)".to_string(), String::new(), true));
+    out.push(HelpRow::Section("Commands".to_string()));
+    out.push(HelpRow::Text("Type : then a name or part of a description.".to_string()));
     for c in COMMANDS {
         let mut name = format!(":{}", c.name);
         if !c.args.is_empty() {
             name.push(' ');
             name.push_str(c.args);
         }
-        out.push((name, c.desc.to_string(), false));
+        out.push(HelpRow::Key(name, c.desc.to_string()));
     }
     out
+}
+
+/// Word-wrap `s` to `w` cells, hard-splitting words that don't fit a line.
+fn wrap(s: &str, w: usize) -> Vec<String> {
+    let w = w.max(1);
+    let mut lines = Vec::new();
+    let mut cur = String::new();
+    for word in s.split(' ') {
+        let cw = text::width(&cur, 1);
+        if !cur.is_empty() && cw + 1 + text::width(word, 1) > w {
+            lines.push(std::mem::take(&mut cur));
+        }
+        if !cur.is_empty() {
+            cur.push(' ');
+        }
+        cur.push_str(word);
+        while text::width(&cur, 1) > w {
+            let mut head = String::new();
+            for c in cur.chars() {
+                if text::width(&head, 1) + text::char_width(c, 0, 1) > w {
+                    break;
+                }
+                head.push(c);
+            }
+            if head.is_empty() {
+                break;
+            }
+            cur = cur[head.len()..].to_string();
+            lines.push(head);
+        }
+    }
+    if !cur.is_empty() || lines.is_empty() {
+        lines.push(cur);
+    }
+    lines
 }
 
 pub fn help(app: &mut App, f: &mut Frame, area: Rect) {
     let theme = app.theme;
     let Some(Overlay::Help(scroll)) = app.overlay else { return };
-    let lines = help_lines(app);
-    let rect = centered(area, 96.min(area.width.saturating_sub(2)), area.height.saturating_sub(2));
-    let inner = boxed(app, f, rect, "Key reference");
-    app.lay.hits.modal_barrier();
-    app.lay.hits.add(area, Hit::Backdrop);
-    app.lay.hits.add(rect, Hit::Status);
-    let h = inner.height.saturating_sub(1) as usize;
-    let scroll = scroll.min(lines.len().saturating_sub(h));
-    app.overlay = Some(Overlay::Help(scroll));
-    let buf = f.buffer_mut();
-    let key_w = 28.min(inner.width as usize / 2);
-    for (y, (k, d, head)) in lines.iter().skip(scroll).take(h).enumerate() {
-        let sy = inner.y + y as u16;
-        if *head {
-            buf.set_stringn(inner.x + 1, sy, k, inner.width as usize - 1, theme.title());
-        } else {
-            buf.set_string(inner.x + 2, sy, fit(k, key_w), Style::new().fg(theme.orange).bg(theme.bg));
-            let dx = key_w + 4;
-            if (inner.width as usize) > dx {
-                buf.set_string(inner.x + dx as u16, sy, fit(d, inner.width as usize - dx), theme.base());
+    let rows = help_rows(app);
+    let wid = |s: &str| text::width(s, 1);
+    let key_w = rows.iter().filter_map(|r| if let HelpRow::Key(k, _) = r { Some(wid(k)) } else { None }).max().unwrap_or(8).min(24);
+    let longest = rows.iter().filter_map(|r| if let HelpRow::Key(_, d) = r { Some(wid(d)) } else { None }).max().unwrap_or(30);
+    // Border plus two cells of padding each side.
+    let room = (area.width as usize).saturating_sub(8);
+    let desc_w = longest.min(64).min(room.saturating_sub(key_w + 3)).max(10);
+    let body_w = (key_w + 3 + desc_w).min(room.max(1));
+    let mut sec_w = vec![0usize; rows.len()];
+    let mut start = 0;
+    for i in 0..=rows.len() {
+        if i == rows.len() || matches!(rows[i], HelpRow::Section(_)) {
+            let m = rows[start..i].iter().filter_map(|r| if let HelpRow::Key(_, d) = r { Some(wid(d)) } else { None }).max().unwrap_or(0);
+            sec_w[start..i].fill(m.min(desc_w));
+            start = i;
+        }
+    }
+    let accent = Style::new().fg(theme.sky).bg(theme.bg);
+    let mut lines: Vec<Line> = Vec::new();
+    for (ri, r) in rows.iter().enumerate() {
+        match r {
+            HelpRow::Section(s) => {
+                if !lines.is_empty() {
+                    lines.push(Line::raw(""));
+                }
+                let rule = body_w.saturating_sub(wid(s) + 1);
+                lines.push(Line::from(vec![Span::styled(format!("{s} "), accent), Span::styled("─".repeat(rule), theme.border(true))]));
+            }
+            HelpRow::Key(k, d) => {
+                let pad = " ".repeat(key_w + 3);
+                // A key too long for its column gets a line of its own rather than being cut.
+                let long = wid(k) > key_w;
+                if long {
+                    lines.push(Line::from(Span::styled(format!(" {k}"), accent)));
+                }
+                for (i, part) in wrap(d, sec_w[ri].max(1)).into_iter().enumerate() {
+                    let key = if i == 0 && !long { format!(" {k}{}  ", " ".repeat(key_w - wid(k))) } else { pad.clone() };
+                    lines.push(Line::from(vec![Span::styled(key, accent), Span::styled(part, theme.base())]));
+                }
+            }
+            HelpRow::Text(t) => {
+                for part in wrap(t, body_w.saturating_sub(1)) {
+                    lines.push(Line::from(Span::styled(format!(" {part}"), theme.dim())));
+                }
             }
         }
     }
-    let foot = format!(" ↑↓ scroll   Esc close   {}–{} of {} ", scroll + 1, (scroll + h).min(lines.len()), lines.len());
-    buf.set_stringn(inner.x + 1, inner.bottom().saturating_sub(1), foot, inner.width as usize - 1, theme.muted());
+    let title = "Key reference";
+    let w = (body_w as u16 + 6).max(wid(title) as u16 + 8);
+    let rect = centered(area, w, (lines.len() as u16 + 4).min(area.height.saturating_sub(2)).max(5));
+    let inner = boxed(app, f, rect, title);
+    app.lay.hits.modal_barrier();
+    app.lay.hits.add(area, Hit::Backdrop);
+    app.lay.hits.add(rect, Hit::Status);
+    let body = Rect { x: inner.x + 2, y: inner.y + 1, width: inner.width.saturating_sub(4), height: inner.height.saturating_sub(2) };
+    let max_scroll = lines.len().saturating_sub(body.height as usize);
+    let scroll = scroll.min(max_scroll);
+    app.overlay = Some(Overlay::Help(scroll));
+    f.render_widget(Paragraph::new(lines).style(theme.base()).scroll((scroll as u16, 0)), body);
+    let pos = if max_scroll == 0 { String::new() } else { format!("{}% · ", scroll * 100 / max_scroll) };
+    let foot = format!(" {pos}j/k scroll · Esc close ");
+    let fw = wid(&foot) as u16;
+    if fw + 4 <= rect.width {
+        f.buffer_mut().set_string(rect.right() - fw - 2, rect.bottom() - 1, foot, theme.dim());
+    }
 }
