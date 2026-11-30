@@ -310,3 +310,14 @@ fn pending_state_is_reported_and_cancelled() {
     assert!(e.idle());
     assert_eq!(b.rope.to_string(), "one two");
 }
+
+#[test]
+fn esc_leaves_cua() {
+    let mut b = Buffer::from_text("abc");
+    let mut e = ed();
+    e.toggle_cua(&mut b);
+    e.feed(&mut b, "<S-Right><Esc>");
+    assert_eq!(e.mode, Mode::Cua);
+    e.feed(&mut b, "<Esc>");
+    assert_eq!(e.mode, Mode::Normal);
+}

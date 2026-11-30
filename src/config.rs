@@ -24,7 +24,7 @@ auto_pairs = true        # typing ( also inserts )
 indent_guides = true     # thin vertical lines at each indent step
 show_whitespace = true   # draw spaces as a dim dot and tabs as an arrow
 leader = ","             # prefix key for the shortcut menu in normal mode
-cua_esc_exits = false    # true: Esc in CUA mode drops to normal mode
+cua_esc_exits = true     # false: Esc in CUA mode only clears the selection
 icons = true             # Nerd Font icons in the file tree and tabs
 
 [files]
@@ -108,7 +108,7 @@ impl Default for EditorConfig {
             indent_guides: true,
             show_whitespace: true,
             leader: ",".into(),
-            cua_esc_exits: false,
+            cua_esc_exits: true,
             icons: true,
         }
     }

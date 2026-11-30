@@ -79,7 +79,7 @@ impl Editor {
             clip,
             search: Search::default(),
             auto_pairs: true,
-            cua_esc_exits: false,
+            cua_esc_exits: true,
             leader: ',',
             page: 20,
             wrap_width: None,
