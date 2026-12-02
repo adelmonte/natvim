@@ -12,7 +12,8 @@ optdepends=('git: branch, file status and change marks'
             'ripgrep: text search across files'
             'wl-clipboard: system clipboard'
             'hunspell-en_us: spell checking'
-            'polkit: save files as root'
+            'sudo: save files as root'
+            'polkit: save files as root, where sudo needs a password'
             'glib2: move deleted files to the trash'
             'kitty: desktop launchers')
 # The repository is private, so the source is a local tarball made with

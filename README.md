@@ -27,7 +27,7 @@ cargo build --release
 install -Dm755 target/release/natvim ~/.local/bin/natvim
 ```
 
-Optional at runtime: `git`, `rg` (text search), `wl-copy`/`wl-paste` (system clipboard), a hunspell dictionary in `/usr/share/hunspell` (spell checking), `pkexec` (save as root), `gio` (trash). Each feature is simply absent when its tool is.
+Optional at runtime: `git`, `rg` (text search), `wl-copy`/`wl-paste` (system clipboard), a hunspell dictionary in `/usr/share/hunspell` (spell checking), `sudo` or `pkexec` (save as root), `gio` (trash). Each feature is simply absent when its tool is.
 
 ## Usage
 

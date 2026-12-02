@@ -224,7 +224,8 @@ impl App {
         });
     }
 
-    /// Write the buffer through `pkexec tee`, for files owned by root.
+    /// Write the buffer through `sudo tee`, for files owned by root; through
+    /// `pkexec tee` where sudo would ask for a password it has no way to get.
     pub fn sudo_save(&mut self) {
         let Some(b) = self.buf() else { return };
         let Some(path) = b.path.clone() else {
@@ -234,15 +235,15 @@ impl App {
         let (tx, text) = (self.tx.clone(), b.contents());
         self.info("Waiting for authorisation...");
         std::thread::spawn(move || {
-            let run = || -> Result<(), String> {
-                let mut child = Command::new("pkexec").arg("tee").arg(&path).stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::piped()).spawn().map_err(|e| format!("pkexec: {e}"))?;
+            let run = |program: &str, args: &[&str]| -> Result<(), String> {
+                let mut child = Command::new(program).args(args).arg("tee").arg(&path).stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::piped()).spawn().map_err(|e| format!("{program}: {e}"))?;
                 if let Some(mut stdin) = child.stdin.take() {
                     stdin.write_all(text.as_bytes()).map_err(|e| e.to_string())?;
                 }
                 let out = child.wait_with_output().map_err(|e| e.to_string())?;
                 if out.status.success() { Ok(()) } else { Err(String::from_utf8_lossy(&out.stderr).lines().last().unwrap_or("not authorised").to_string()) }
             };
-            let result = run();
+            let result = run("sudo", &["-n", "--"]).or_else(|sudo| run("pkexec", &[]).map_err(|_| sudo));
             let _ = tx.send(Bg::Sudo(path, result));
         });
     }
