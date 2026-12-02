@@ -19,7 +19,7 @@ optdepends=('git: branch, file status and change marks'
 # The repository is private, so the source is a local tarball made with
 #   git archive --prefix=natvim-$pkgver/ -o packaging/natvim-$pkgver.tar.gz v$pkgver
 source=("$pkgname-$pkgver.tar.gz")
-sha256sums=('dcf3d3cc0a931bd7a12e9b54172d4a15afefb61eb11c92b3c3405a52f084abe8')
+sha256sums=('b070d03829cbb17e9ede7ccd7e552e6ec60e38d4dde0417e6402b4accc7b0e15')
 options=('!lto')
 
 prepare() {
