@@ -6,7 +6,7 @@ pkgdesc='A small modal text editor with a file tree, outline and labelled comman
 arch=('x86_64')
 url='https://github.com/adelmonte/natvim'
 license=('GPL-3.0-or-later')
-depends=('gcc-libs' 'glibc')
+depends=('libgcc' 'glibc')
 makedepends=('cargo')
 optdepends=('git: branch, file status and change marks'
             'ripgrep: text search across files'
